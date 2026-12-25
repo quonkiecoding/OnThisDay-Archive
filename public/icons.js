@@ -11,6 +11,7 @@ export const SAVED_PATH = "M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z";
 export const CHEV_LEFT = "M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z";
 export const CHEV_RIGHT = "M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z";
 
+export const MORE_PATH = "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
 export function svgIcon(d, size = 24) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");

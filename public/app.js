@@ -7,7 +7,7 @@ import { createSearch } from "./suggest.js";
 import { renderCalendar, renderYou } from "./pages.js";
 import { closePopup, openPopup, popupIs } from "./popup.js";
 import { $, el, readLS, toast, writeLS } from "./dom.js";
-import { HISTORY_PATH, PLAY_PATH, SHORTS_PATH } from "./icons.js";
+import { HISTORY_PATH, MORE_PATH, PLAY_PATH, SHORTS_PATH, svgIcon } from "./icons.js";
 import { addHistory, historyItems, laterIds, liked, refreshActivity, watchHistory } from "./activity.js";
 import { ago, atCard, atEmpty, avatarContent, renderTubeSkeleton, shelfSection, shortCard } from "./cards.js";
 import { relate, renderWatch } from "./watch.js";
@@ -291,7 +291,7 @@ function onBack() {
 }
 
 function paintChannel() {
-  $("#avatarBtn").replaceChildren(avatarContent());
+  $("#avatarBtn").replaceChildren(connected ? avatarContent() : svgIcon(MORE_PATH, 24));
   $("#accountMenu .menu-head b").textContent = channel.title;
 }
 async function loadChannel() {
@@ -424,6 +424,8 @@ export function render() {
 }
 function draw() {
   setAccount(connected);
+  // On phones the search box stays open while it is in use.
+  document.body.classList.toggle("search-open", state.view === "search" || document.activeElement === $("#search"));
   currentPlaylistIds = new Set(playlists().flatMap((p) => p.videos).map((v) => v.id));
   currentArchiveIds = new Set(videos.map((v) => v.id));
   const inTube = isTubeView();
@@ -452,9 +454,11 @@ function draw() {
 }
 
 function setAccount(value) {
-  connected = !!value;
+  if (connected !== !!value) { connected = !!value; paintChannel(); }
   $("#gSignIn").hidden = connected;
-  $("#avatarWrap").hidden = !connected;
+  $("#avatarWrap").classList.toggle("signed-out", !connected);
+  $("#signoutForm").hidden = !connected;
+  $("#accountState").textContent = connected ? "YouTube connected" : "Not signed in";
   $("#signin").hidden = connected || !!saved || loading;
 }
 // A copy of the list for this tab only, so a reload shows videos at once. Cleared on Lock and sign out.
@@ -714,6 +718,13 @@ $("#search").oninput = () => {
   else if (state.view !== "search") return;
   else if (history.state?.inside) history.back();
   else go({ view: "day" }, true); // opened straight from a search link
+};
+$("#searchOpen").onclick = () => { document.body.classList.add("search-open"); $("#search").focus(); };
+$("#searchBack").onclick = () => {
+  const input = $("#search");
+  document.body.classList.remove("search-open");
+  if (state.view === "search") { input.value = ""; input.dispatchEvent(new Event("input")); }
+  input.blur();
 };
 createSearch({
   input: $("#search"),

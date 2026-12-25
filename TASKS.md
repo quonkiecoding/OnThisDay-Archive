@@ -71,7 +71,7 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 ## Phase 2: Phone experience (top priority)
 
 - [x] **M1** Light theme: duration badges are solid black boxes, because `.thumb b` inherits dark text on a dark background. Give every duration badge white text (`.thumb b`, `.yt-s-thumb b`, `.hist-thumb b`).
-- [ ] **50** The search box is cut off at 360–390px. Search opens to full width. Theme, Sync, Settings and Lock go in a menu that is always available, signed in or not.
+- [x] **50** The search box is cut off at 360–390px. Search opens to full width. Theme, Sync, Settings and Lock go in a menu that is always available, signed in or not.
 - [ ] **52** At 844×390 the app shows the desktop sidebar, the player and Shorts overflow, and calendar days are huge. Use a touch layout for short, coarse-pointer screens: bottom or slim rail navigation, player fitted to the height, Shorts controls all visible.
 - [ ] **51** Shorts can take two taps to play, and with controls on, swiping stops working. Add the app's own play and mute buttons, keep touches on a layer above the iframe, and make swiping always work. Where autoplay with sound is blocked, show a clear tap-to-play state.
 - [ ] **36** No player error handler. On deleted or embed-blocked videos show "Open in YouTube" and "Next", and let autoplay skip them. A private video on a phone must not halt the queue.

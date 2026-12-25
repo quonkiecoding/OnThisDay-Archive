@@ -58,6 +58,7 @@ export function createSearch({ input, titles, open }) {
     if (at?.matches("textarea, select, [contenteditable], input:not([type=checkbox]):not([type=radio])")) return;
     if (document.querySelector(".modal:not([hidden])")) return;
     e.preventDefault();
+    document.body.classList.add("search-open"); // phones hide the box until then
     input.focus();
   });
 }

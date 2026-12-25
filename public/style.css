@@ -379,12 +379,7 @@ body.shorts-active main{padding-bottom:16px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.login-shell{grid-template-columns:1fr;gap:0}.login-hero{display:none}.login-card{width:min(430px,100%);justify-self:center}}
 @media(max-width:700px){
-  header{gap:4px;padding:0 8px}
   .brand b{font-size:18px}.brand-sub{display:none}
-  .account .pill.ghost span{display:none}.account .pill.ghost{padding:8px}
-  .account #reloadTop{display:none}
-  .signin span{display:none}.signin{padding:9px}
-  .account a[href="/settings"].pill.ghost{display:none}
   header>input,header>span{flex:1;min-width:0;max-width:600px;margin:0 auto}
   .side{top:auto;left:0;right:0;bottom:0;width:auto;height:62px;z-index:15;flex-direction:row;background:var(--bg);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));align-items:center;justify-content:flex-start;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .side::-webkit-scrollbar{display:none}
@@ -644,4 +639,23 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
   .yt-actions .yt-round{width:auto;flex:1;justify-content:center;gap:6px;border-radius:99px;min-height:40px}
   .yt-actions .lbl{display:inline}
   .search input{font-size:16px}
+}
+
+/* Compact header (phones): search opens to full width; everything else is in one menu */
+#searchOpen,#searchBack{display:none}
+.avatar-wrap.signed-out .avatar{background:none;color:var(--text);box-shadow:none}
+@media(min-width:701px){.avatar-wrap.signed-out{display:none}}
+@media(max-width:700px){
+  header{gap:4px;padding:0 8px}
+  header .icon-btn,header .avatar,header .signin{width:44px;height:44px}
+  header .brand{min-width:44px;min-height:44px;justify-content:center}
+  header .signin{justify-content:center;padding:0}.signin span{display:none}
+  .account>.pill.ghost,.account>#themeBtn,.account>#reloadTop{display:none}
+  #searchOpen{display:grid}
+  header .search{display:none;height:46px;max-width:none}
+  body.search-open header>*{display:none}
+  body.search-open header>#searchBack{display:grid}
+  body.search-open header>.search{display:flex}
+  .menu-pop{top:50px}
+  .menu-pop a,.menu-pop button,.menu-pop form button{min-height:44px}
 }

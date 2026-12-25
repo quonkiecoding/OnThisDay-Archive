@@ -18,12 +18,14 @@
     <span class="play-badge"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span>
     <b>OnThisDay</b><span class="brand-sub">ARCHIVE</span>
   </a>
+  <button class="icon-btn" id="searchBack" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
   <form class="search" id="searchform" role="search">
     <input type="search" id="search" placeholder="Search or date (DD-MM-YYYY)" aria-label="Search title or date (DD-MM-YYYY or MM-DD-YYYY)" title="Search title or a date like 24-12-2024 or 12-24-2024" autocomplete="off">
     <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
   </form>
   <div class="account">
-    <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16V5a7 7 0 0 1 0 14z"/></svg></button>
+    <button class="icon-btn" id="searchOpen" type="button" aria-label="Search"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+    <button class="icon-btn" id="themeBtn" data-theme-toggle type="button" aria-label="Theme"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16V5a7 7 0 0 1 0 14z"/></svg></button>
     <button class="icon-btn" id="reloadTop" title="Sync now" aria-label="Sync now">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M17.6 9.5A7 7 0 1 0 19 14h-2.1a5 5 0 1 1-1.2-3.2L13 13.5h6v-6l-1.4 1.4z"/></svg>
     </button>
@@ -39,13 +41,14 @@
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
       <span>Sign in</span>
     </a>
-    <div class="avatar-wrap" id="avatarWrap" hidden>
-      <button class="avatar" id="avatarBtn" aria-haspopup="true" aria-expanded="false" title="Account · Sign out">O</button>
+    <div class="avatar-wrap signed-out" id="avatarWrap">
+      <button class="avatar" id="avatarBtn" aria-haspopup="true" aria-expanded="false" title="Menu" aria-label="More options"></button>
       <div class="menu-pop" id="accountMenu" hidden>
         <div class="menu-head"><b>OnThisDay Archive</b><span id="accountState">YouTube connected</span></div>
+        <button id="menuTheme" type="button" data-theme-toggle><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 16V5a7 7 0 0 1 0 14z"/></svg><span data-theme-label>Theme</span></button>
         <button id="menuSync"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17.6 9.5A7 7 0 1 0 19 14h-2.1a5 5 0 1 1-1.2-3.2L13 13.5h6v-6l-1.4 1.4z"/></svg>Sync now</button>
         <a href="/settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.1 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.5-2.4 1a7.3 7.3 0 0 0-1.7-1L14.7 3h-4l-.3 2.9a7.3 7.3 0 0 0-1.7 1l-2.4-1-2 3.5L6.3 11a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.5 2.4-1a7.3 7.3 0 0 0 1.7 1l.3 2.9h4l.3-2.9a7.3 7.3 0 0 0 1.7-1l2.4 1 2-3.5-2-1.6zM12.7 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>Settings</a>
-        <form method="post" action="/auth/signout"><button><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17 7l-1.4 1.4L18.2 11H8v2h10.2l-2.6 2.6L17 17l5-5-5-5zM5 5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7v-2H5V5z"/></svg>Sign out of YouTube</button></form>
+        <form method="post" action="/auth/signout" id="signoutForm" hidden><button><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17 7l-1.4 1.4L18.2 11H8v2h10.2l-2.6 2.6L17 17l5-5-5-5zM5 5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7v-2H5V5z"/></svg>Sign out of YouTube</button></form>
         <a href="/logout"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4V7z"/></svg>Lock</a>
       </div>
     </div>

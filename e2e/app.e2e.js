@@ -162,3 +162,27 @@ test("light theme: every duration badge has white text", async (t) => {
   await page.waitForSelector(".hist-thumb b");
   assert.equal(await white(".hist-thumb b"), "rgb(255, 255, 255)");
 });
+
+for (const [connected, width] of [[false, 360], [true, 390]]) test(`phone ${width}: search opens full width, and the menu has Theme, Sync, Settings and Lock`, async (t) => {
+  const page = await open(t, "#all", { "/api/settings": () => ({ json: { connected } }) }, { viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
+  await page.waitForSelector(".video-wrap");
+  const fits = () => page.evaluate(() => [...document.querySelectorAll("header button, header a, header input")]
+    .filter((n) => n.getClientRects().length && !n.closest(".menu-pop"))
+    .every((n) => { const r = n.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.height >= 43.5; }));
+  assert.ok(await fits());
+  await page.click("#searchOpen");
+  const box = await page.locator("#searchform").boundingBox();
+  assert.ok(box.width >= width - 80 && box.x + box.width <= width);
+  assert.ok(await fits());
+  await page.keyboard.type("clip 7");
+  await page.waitForSelector("#results .video-wrap");
+  await page.click("#searchBack");
+  await page.waitForSelector("#searchOpen");
+  assert.match(page.url(), /#all$/);
+  await page.click("#avatarBtn");
+  for (const name of ["Theme", "Sync now", "Settings", "Lock"]) assert.ok(await page.locator("#accountMenu").getByText(name).isVisible(), name);
+  assert.equal(await page.locator("#accountMenu").getByText("Sign out of YouTube").isVisible(), connected);
+  const theme = () => page.evaluate(() => localStorage.getItem("onthisday.theme"));
+  await page.click("#menuTheme");
+  assert.equal(await theme(), "light");
+});
