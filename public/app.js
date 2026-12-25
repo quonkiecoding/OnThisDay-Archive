@@ -804,7 +804,7 @@ const forget = () => { saved = null; remember(); try { localStorage.removeItem(C
 showToday();
 paintChannel();
 applyAddress();
-for (const a of document.querySelectorAll('a[href="/logout"]')) a.addEventListener("click", forget);
+for (const f of document.querySelectorAll('form[action="/logout"]')) f.addEventListener("submit", forget);
 $('form[action="/auth/signout"]').addEventListener("submit", forget);
 saved = recall();
 if (saved) { show(saved.videos); restorePlace(); }

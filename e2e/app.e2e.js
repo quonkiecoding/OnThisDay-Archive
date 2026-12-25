@@ -275,12 +275,12 @@ test("offline shows a screen with Try again; only static files are cached, and L
   await page.waitForFunction(async () => navigator.serviceWorker.controller && (await caches.keys()).length);
   await page.waitForTimeout(200);
   assert.deepEqual(await cached(), ["/icon-192.png", "/style.css"]);
-  await page.goto(`${origin}/logout`);
+  await Promise.all([page.waitForURL(`${origin}/logout`), page.evaluate(() => document.querySelector("#accountMenu .lock-form").submit())]);
   await page.goto(origin);
   await page.waitForFunction(async () => (await caches.keys()).length);
   await page.click("#avatarBtn");
-  await page.evaluate(() => document.querySelector('#accountMenu a[href="/logout"]').addEventListener("click", (e) => e.preventDefault()));
-  await page.click('#accountMenu a[href="/logout"]');
+  await page.evaluate(() => document.querySelector("#accountMenu .lock-form").addEventListener("submit", (e) => e.preventDefault()));
+  await page.click("#accountMenu .lock-form button");
   await page.waitForFunction(async () => !(await caches.keys()).length);
   stop();
   await page.reload();

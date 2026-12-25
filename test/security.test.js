@@ -29,3 +29,11 @@ test("pages carry base-uri, form-action and HSTS", async () => {
   assert.match(res.headers.get("Content-Security-Policy"), /base-uri 'self'; form-action 'self'/);
   assert.equal(res.headers.get("Strict-Transport-Security"), "max-age=31536000");
 });
+
+test("Lock needs a same-origin POST", async () => {
+  const { send, login } = setup(), jar = await login();
+  const link = await send("/logout", {}, jar);
+  assert.equal(link.headers.get("Set-Cookie"), null);
+  assert.equal((await send("/logout", { method: "POST", headers: { Origin: "https://evil.test" } }, jar)).status, 403);
+  assert.match((await send("/logout", { method: "POST" }, jar)).headers.get("Set-Cookie"), /__Host-session=;.*Max-Age=0/);
+});

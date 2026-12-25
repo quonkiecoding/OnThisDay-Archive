@@ -278,7 +278,12 @@ async function handle(req, env) {
   if (!(Number(exp) > now && mac === await session(env, exp)))
     return path.startsWith("/api/") ? json({ error: "locked" }, 401) : loginPage();
 
-  if (path === "/logout") return redirect("/", cookie("session", "", 0));
+  if (path === "/logout") {
+    // Only this site's own Lock button: a link or a form on another site cannot lock you out.
+    if (req.method !== "POST") return redirect("/");
+    if (req.headers.get("Origin") !== url.origin) return json({ error: "Blocked." }, 403);
+    return redirect("/", cookie("session", "", 0));
+  }
   // Ends the sessions on every device. The Google cookie is left alone, so YouTube stays connected.
   if (path === "/logout-all" && req.method === "POST") {
     if (req.headers.get("Origin") !== url.origin) return json({ error: "Blocked." }, 403);
