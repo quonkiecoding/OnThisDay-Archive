@@ -1,10 +1,11 @@
-// Navigation, player and long-list checks in Chromium, with demo videos and no network.
+// Navigation, player and long-list checks in Chromium (BROWSER=webkit for Safari's engine), with demo videos and no network.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import * as engines from "playwright";
+import { empty, merge } from "../public/merge.js";
 import { FAKE_YT } from "./fake-yt.js";
 
 const ORIGIN = "http://onthisday.test";
@@ -12,7 +13,7 @@ const videos = Array.from({ length: 400 }, (_, i) => ({ id: `vid${String(i).padS
   title: `${2015 + (i % 10)} ${String(1 + (i % 12)).padStart(2, "0")} 15 clip ${i}`, thumb: "", length: 400, short: i % 5 === 0 }));
 const library = { playlist: "UU", syncedAt: 9e12, fullAt: 9e12, videos, selectedPlaylist: null };
 let browser;
-before(async () => { browser = await chromium.launch(); });
+before(async () => { browser = await engines[process.env.BROWSER || "chromium"].launch(); });
 after(() => browser.close());
 
 async function open(t, hash = "", replies = {}, screen = { viewport: { width: 1280, height: 800 } }) {
@@ -314,4 +315,120 @@ test("Settings exports a file and imports it", async (t) => {
   await page.setInputFiles("#import", await download.path());
   await page.getByText("Imported.").waitFor();
   assert.deepEqual(puts[0].w, { [videos[1].id]: [5, 1] });
+});
+
+// One server copy of the activity, merged the way the Worker does it.
+const server = () => {
+  let doc = empty();
+  return { get doc() { return doc; }, replies: { "/api/activity": (route) => {
+    if (route.request().method() === "PUT") doc = merge(doc, route.request().postDataJSON());
+    return { json: doc };
+  } } };
+};
+const saveLater = async (page, n) => {
+  await page.locator("#results .card-more").nth(n).click();
+  await page.click('.card-menu button:text-is("Save to Watch later")');
+};
+const leave = (page) => page.evaluate(() => dispatchEvent(new Event("pagehide")));
+const until = async (check) => { for (let i = 0; i < 50 && !check(); i++) await new Promise((r) => setTimeout(r, 100)); assert.ok(check()); };
+
+test("two devices: what one saves, the other shows", async (t) => {
+  const shared = server();
+  const a = await open(t, "#all", shared.replies), b = await open(t, "#all", shared.replies, phone);
+  await a.waitForSelector("#results .card-more");
+  await saveLater(a, 0);
+  await leave(a);
+  await until(() => Object.keys(shared.doc.w).length === 1);
+  await b.goto(`${ORIGIN}/#tube/later`);
+  await b.reload();
+  await b.waitForSelector(".card-more");
+  assert.equal(await b.locator(".card-more").count(), 1);
+});
+
+test("two tabs: changes from both reach the server", async (t) => {
+  const shared = server(), context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  t.after(() => context.close());
+  const tab = async () => {
+    const page = await context.newPage();
+    await page.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== ORIGIN) return route.abort();
+      const reply = { "/api/library": () => ({ json: library }), "/api/settings": () => ({ json: { connected: true } }),
+        "/api/channel": () => ({ json: null }), ...shared.replies }[url.pathname];
+      if (reply) return route.fulfill(reply(route));
+      return route.fulfill({ path: fileURLToPath(new URL(`../public${url.pathname === "/" ? "/index.html" : url.pathname}`, import.meta.url)) });
+    });
+    await page.goto(`${ORIGIN}/#all`);
+    await page.waitForSelector("#results .card-more");
+    return page;
+  };
+  const a = await tab(), b = await tab();
+  await saveLater(a, 0);
+  await saveLater(b, 1);
+  await leave(a); await leave(b);
+  await until(() => Object.keys(shared.doc.w).length === 2);
+});
+
+test("card menu: Escape closes it and focus returns to its button", async (t) => {
+  const page = await open(t, "#all");
+  const button = page.locator("#results .card-more").first();
+  await button.click();
+  await page.waitForSelector(".card-menu");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator(".card-menu").count(), 0);
+  assert.ok(await button.evaluate((n) => n === document.activeElement));
+});
+
+test("popups: Escape and outside clicks close them, and only one is open", async (t) => {
+  const page = await open(t, "#all");
+  await page.waitForSelector("#results .video-wrap");
+  await page.click("#filterBtn");
+  await page.click("#avatarBtn");
+  assert.equal(await page.locator("#filterPanel").isVisible(), false);
+  await page.click("#library .bar", { position: { x: 1, y: 1 } });
+  assert.equal(await page.locator("#accountMenu").isVisible(), false);
+  await page.click('.side [data-view="playlist"]');
+  await page.locator("#playlistModal").waitFor();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("Tab");
+  assert.ok(await page.evaluate(() => !!document.activeElement.closest("#playlistModal")), "Tab stays inside");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#playlistModal").isVisible(), false);
+});
+
+test("Filter: order and length limit apply and survive a reload", async (t) => {
+  const mixed = videos.slice(0, 6).map((v, i) => ({ ...v, short: false, length: [50, 500, 90, 200, 30, 700][i] }));
+  const page = await open(t, "#short", { "/api/library": () => ({ json: { ...library, videos: mixed } }) });
+  await page.click("#filterBtn");
+  await page.click('.scope [data-scope="all"]');
+  await page.selectOption("#shortLimit", "60");
+  await page.click('[data-sort="long"]');
+  await page.waitForFunction(() => document.querySelectorAll("#results .video-wrap").length === 2);
+  await page.reload();
+  await page.waitForSelector("#results", { state: "attached" });
+  await page.click("#filterBtn");
+  assert.equal(await page.locator("#shortLimit").inputValue(), "60");
+  assert.equal(await page.locator('[data-sort="long"]').getAttribute("aria-pressed"), "true");
+});
+
+test("phone theme: the choice survives a reload and applies to Settings", async (t) => {
+  const page = await open(t, "#all", { "/api/settings": () => ({ json: { connected: true, saved: true, id: "", redirect: "" } }) }, { ...phone, colorScheme: "dark" });
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  await page.click("#avatarBtn");
+  await page.click("#menuTheme");
+  assert.equal(await theme(), "light");
+  await page.reload();
+  assert.equal(await theme(), "light");
+  await page.goto(`${ORIGIN}/settings.html`);
+  assert.equal(await theme(), "light");
+});
+
+test("phone: autoplay gives up after five videos that cannot play", async (t) => {
+  const ids = [1, 2, 3, 4, 6, 7, 8, 9];
+  const locked = videos.map((v, i) => i > 1 && ids.includes(i) ? { ...v, private: true } : v);
+  const page = await open(t, `#tube/watch/${vid(1)}/list/PLqqqqqqqqqq`, queueOf(ids, locked), fake(phone));
+  await playing(page, vid(1));
+  await page.evaluate(() => window.__yt[0].set(0));
+  await page.waitForFunction((id) => location.hash.includes(id), vid(8));
+  await page.waitForTimeout(2500); // a sixth skip would land on vid(9)
+  assert.match(page.url(), new RegExp(vid(8)));
 });
