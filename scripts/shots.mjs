@@ -14,7 +14,7 @@ const lib = (v) => ({ playlist: "UU", syncedAt: 9e12, fullAt: 9e12, videos: v, p
 const ids = videos.slice(1, 8).map((v) => v.id);
 const activity = (on) => on ? { h: Object.fromEntries(ids.map((id, i) => [id, [1000 + i, 1]])), w: Object.fromEntries(ids.map((id) => [id, [1000, 1]])), r: { [ids[0]]: [1, 1] } } : {};
 const screens = { home: "#tube", onthisday: "", all: "#all", watch: `#tube/watch/${videos[1].id}`,
-  you: "#tube/you", calendar: "#tube/calendar", playlists: "#playlist", history: "#tube/history", later: "#tube/later" };
+  you: "#tube/you", calendar: "#tube/calendar", playlists: "#playlist", history: "#tube/history", later: "#tube/later", liked: "#tube/liked", year: "#tube/calendar/2024" };
 const sizes = [[360, 740, true], [390, 844, true], [844, 390, true], [1280, 800, false]];
 const only = process.argv.slice(2);
 mkdirSync("shots", { recursive: true });

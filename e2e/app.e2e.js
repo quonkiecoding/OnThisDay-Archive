@@ -551,3 +551,15 @@ test("phone: pick a playlist from your channel and add it", async (t) => {
   await page.waitForFunction(() => location.hash === "#playlist/PLdddddddddd");
   assert.deepEqual(saved.playlists.map((p) => p.title), ["First list", "Trips"]);
 });
+
+test("removing a playlist can be undone", async (t) => {
+  let saved = { ...library, playlists: lists };
+  const page = await open(t, `#playlist/${lists[0].id}`, { "/api/library": (route) => {
+    if (route.request().method() === "PUT") { saved = route.request().postDataJSON(); return { json: { ok: true } }; }
+    return { json: saved };
+  } });
+  await page.click("#playlistRemove");
+  await page.click("#ytToast button");
+  await page.waitForSelector('.playlist-cards a:has-text("First list")');
+  assert.deepEqual(saved.playlists.map((p) => p.title), ["First list", "Second list"]);
+});
