@@ -287,3 +287,12 @@ test("offline shows a screen with Try again; only static files are cached, and L
   await page.getByText("You’re offline").waitFor();
   assert.ok(await page.getByRole("button", { name: "Try again" }).isVisible());
 });
+
+test("clearing watch history can be undone", async (t) => {
+  const page = await open(t, "#tube/history", { "/api/activity": () => ({ json: { h: { [videos[1].id]: [1000, 1] } } }) });
+  await page.waitForSelector(".hist-row");
+  await page.getByText("Clear all watch history").click();
+  assert.equal(await page.locator(".hist-row").count(), 0);
+  await page.click("#ytToast button");
+  await page.waitForSelector(".hist-row");
+});

@@ -728,10 +728,13 @@ $("#playlistPlay").onclick = () => { const first = queue(state.playlistId)[0]; i
 $("#playlistBack").onclick = () => openPlaylist("");
 $("#playlistSync").onclick = () => syncPlaylist(state.playlistId);
 const removePlaylist = async (id = state.playlistId) => {
-  if (!playlistOf(id)) return;
+  const removed = playlistOf(id), at = playlists().indexOf(removed);
+  if (!removed) return;
+  const undo = () => storePlaylists(playlists().filter((p) => p.id !== id).toSpliced(at, 0, removed)).then(render).catch(failed);
   try {
     await storePlaylists(playlists().filter((p) => p.id !== id));
     go({ view: "playlist", playlistId: "" });
+    toast("Playlist removed", undo);
   } catch (e) { failed(e, () => removePlaylist(id)); }
 };
 $("#playlistRemove").onclick = () => removePlaylist();

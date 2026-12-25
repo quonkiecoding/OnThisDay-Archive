@@ -14,8 +14,9 @@ export const clock = (s) => s ? [Math.floor(s / 3600), Math.floor(s / 60) % 60, 
   .filter((n, i) => i || n).map((n, i) => (i ? String(n).padStart(2, "0") : n)).join(":") : "";
 export function readLS(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key) || "null"); return v ?? fallback; } catch { return fallback; } }
 export function writeLS(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
-export function toast(msg) {
+export function toast(msg, undo) {
   const t = $("#ytToast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  if (undo) t.append(el("button", { type: "button", textContent: "Undo", onclick: () => { t.classList.remove("show"); undo(); } }));
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove("show"); t.querySelector("button")?.remove(); }, undo ? 7000 : 2600);
 }
 let toastTimer = 0;

@@ -19,7 +19,7 @@ export function renderHistory(body) {
   body.replaceChildren();
   const items = historyItems();
   body.append(el("div", { className: "hist-head" }, el("h1", { textContent: "Watch history" }),
-    items.length ? el("button", { className: "pill", type: "button", onclick: () => { clearHistory(); toast("Watch history cleared"); render(); } }, "Clear all watch history") : null));
+    items.length ? el("button", { className: "pill", type: "button", onclick: () => { const undo = clearHistory(); toast("Watch history cleared", () => { undo(); render(); }); render(); } }, "Clear all watch history") : null));
   if (!items.length) {
     body.append(atEmpty("Your watch history is empty", "Videos you watch show up here, synced between your devices.", HISTORY_PATH));
     return;
