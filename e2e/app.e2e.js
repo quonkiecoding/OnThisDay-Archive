@@ -50,7 +50,7 @@ test("long lists load in batches and Back restores the place", async (t) => {
   assert.ok(Math.abs(await page.evaluate(() => scrollY) - y) < 100);
 });
 
-test("watch page, miniplayer, search, Shorts and Home all open", async (t) => {
+test("watch page, miniplayer, search and Home all open", async (t) => {
   const page = await open(t, "#all");
   await page.locator("#results .video").first().click();
   await page.waitForSelector(".watch-grid .yt-suggest");
@@ -59,9 +59,6 @@ test("watch page, miniplayer, search, Shorts and Home all open", async (t) => {
   await page.waitForSelector("#dock.mini");
   await page.fill("#search", "clip 7");
   await page.waitForSelector("#results .video-wrap");
-  await page.click('.side [data-at="shorts"]');
-  await page.waitForSelector(".short-slide");
-  assert.ok(await page.locator(".short-slide").count() < 80);
   await page.click('.side [data-at="home"]');
   await page.waitForSelector(".at-wrap");
 });
@@ -89,13 +86,11 @@ const secret = videos.map((v, i) => i === 0 || i === 1 ? { ...v, private: true }
 const mine = { "/api/library": () => ({ json: { ...library, videos: secret, playlists: lists } }),
   "/api/activity": () => ({ json: { w: { [videos[2].id]: [5, 1] } } }) };
 
-test("phone: Shorts buttons sit below the video, and a private Short offers YouTube", async (t) => {
-  const page = await open(t, `#tube/shorts/${videos[0].id}`, mine, phone);
-  await page.waitForSelector(".short-slide.active .private-panel a");
-  const video = await page.locator(".short-slide.active .short-player").boundingBox();
-  const buttons = await page.locator(".short-slide.active .short-actions").boundingBox();
-  assert.ok(buttons.y >= video.y + video.height && buttons.y + buttons.height <= 844 - 62);
-  await page.screenshot({ path: "/tmp/shorts.png" });
+test("Shorts are regular videos: no Shorts buttons, and old links open the watch page", async (t) => {
+  const page = await open(t, `#tube/shorts/${videos[5].id}`, {}, phone);
+  await page.waitForSelector(".watch-grid");
+  assert.match(await page.locator("#dock iframe").getAttribute("src"), new RegExp(`/embed/${videos[5].id}`));
+  assert.equal(await page.locator('[data-at="shorts"], [data-chip="shorts"], .short-card').count(), 0);
 });
 
 test("phone: private video, labelled buttons, thumbnails with height, and the You page", async (t) => {
@@ -194,16 +189,13 @@ const landscape = { viewport: { width: 844, height: 390 }, hasTouch: true, isMob
 const inside = async (page, selector, height = 390, width = 844) => (await page.locator(selector).evaluateAll((all) => all.map((n) => n.getBoundingClientRect().toJSON())))
   .every((r) => r.width > 0 && r.left >= 0 && r.right <= width && r.top >= 0 && r.bottom <= height + 0.5);
 
-test("landscape phone: side rail, and the player, Shorts controls and calendar fit the height", async (t) => {
+test("landscape phone: side rail, and the player and calendar fit the height", async (t) => {
   const page = await open(t, `#tube/watch/${videos[1].id}`, mine, landscape);
   await page.waitForSelector("#dock .private-panel");
   assert.equal(await page.locator(".side").isVisible(), false);
   const rail = await page.locator(".tabbar").boundingBox();
   assert.ok(rail.width < 100 && rail.x === 0 && rail.height > 250);
   assert.ok(await inside(page, "#dock"), "player fits");
-  await page.goto(`${ORIGIN}/#tube/shorts/${videos[5].id}`);
-  await page.waitForSelector(".short-slide.active .short-act");
-  assert.ok(await inside(page, ".short-slide.active :is(.short-player,.short-act,.short-step)"), "Shorts controls fit");
   await page.goto(`${ORIGIN}/#tube/calendar/2024-12`);
   await page.waitForSelector(".cal-grid button");
   assert.ok(await inside(page, ".cal-grid button"), "a whole month fits");
@@ -228,47 +220,16 @@ for (const [name, screen] of [["portrait", { viewport: { width: 360, height: 740
 
 const vid = (i) => videos[i].id;
 const fake = (screen, init = "") => ({ ...screen, fakeYT: true, init });
-const last = (page) => page.evaluate(() => { const p = window.__yt.at(-1); return { id: p.id, state: p.state, muted: p.muted }; });
+const last = (page) => page.evaluate(() => { const p = window.__yt.findLast((p) => p.frame.closest(".short-slide.active")) || window.__yt.at(-1); return { id: p.id, state: p.state, muted: p.muted }; });
 const playing = (page, id) => page.waitForFunction((want) => window.__yt?.some((p) => (!want || p.id === want) && p.state === 1 && p.frame.isConnected), id);
 const queueOf = (ids, all = videos) => ({ "/api/library": () => ({ json: { ...library, videos: all, playlists: [{ id: "PLqqqqqqqqqq", title: "Queue", syncedAt: 1, videos: ids.map((i) => all[i]) }] } }) });
 
-test("phone Shorts: one tap pauses, own play and sound buttons, and swiping works over the video", async (t) => {
-  const page = await open(t, `#tube/shorts/${vid(5)}`, {}, fake(phone));
-  await playing(page);
-  const stage = await page.locator(".short-slide.active .short-player").boundingBox();
-  const x = stage.x + stage.width / 2, y = stage.y + stage.height / 2;
-  assert.equal(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest(".short-touch") !== null, [x, y]), true);
-  await page.touchscreen.tap(x, y);
-  assert.equal((await last(page)).state, 2);
-  await page.click(".short-slide.active .short-play");
-  assert.equal((await last(page)).state, 1);
-  await page.click(".short-slide.active .short-sound");
-  assert.equal((await last(page)).muted, true);
-  const before = page.url();
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (type, at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
-  await touch("touchStart", y + 180);
-  for (let i = 1; i <= 10; i++) { await touch("touchMove", y + 180 - i * 45); await page.waitForTimeout(16); }
-  await touch("touchEnd");
-  await page.waitForFunction((url) => location.href !== url, before);
-});
-
-test("phone Shorts: blocked autoplay says Tap to play, and a tap starts it", async (t) => {
-  const page = await open(t, `#tube/shorts/${vid(5)}`, {}, fake(phone, "window.__noSound = true"));
-  await page.getByText("Tap to play").waitFor();
-  await page.locator(".short-slide.active .short-touch").tap();
-  await playing(page);
-  assert.equal((await last(page)).muted, true);
-});
-
-test("a video that cannot play offers YouTube and Next, on the watch page and in Shorts", async (t) => {
+test("a video that cannot play offers YouTube and Next, on the watch page", async (t) => {
   const page = await open(t, `#tube/watch/${vid(1)}/list/PLqqqqqqqqqq`, queueOf([1, 2]), fake({ viewport: { width: 1280, height: 800 } }, `window.__errors = { ${vid(1)}: 150, ${vid(5)}: 100 }`));
   await page.waitForSelector("#dock .private-panel a");
   await page.click('#dock .private-panel button:text-is("Next")');
   await playing(page, vid(2));
   assert.equal(await page.locator("#dock .private-panel").count(), 0);
-  await page.goto(`${ORIGIN}/#tube/shorts/${vid(5)}`);
-  await page.waitForSelector(".short-slide.active .private-panel a");
 });
 
 test("autoplay skips a video that cannot play", async (t) => {

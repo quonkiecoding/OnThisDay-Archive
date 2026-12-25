@@ -8,7 +8,8 @@ export const isLong = (v, min = LONG_MIN) => v.length >= min;
 
 // ArchiveTube Shorts are actual YouTube Shorts: marked only after checking youtube.com/shorts/<id>.
 // `short` stays undefined until checked; regular under-3-minute uploads are never Shorts by length alone.
-export const isYouTubeShort = (v) => v.short === true;
+// Shorts are turned off: every upload is a regular video. To bring them back, return `v.short === true`.
+export const isYouTubeShort = () => false;
 export const needsShortCheck = (v) => typeof v.short !== "boolean" && v.length > 0 && v.length <= SHORT_MAX;
 
 export function durationLabel(seconds) {

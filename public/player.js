@@ -36,13 +36,15 @@ function panelOf(heading, text, href, buttons) {
   return panel;
 }
 export const privatePanel = (href, onTry, onNext) => panelOf("Private video",
-  "This browser may not share your YouTube sign-in with players on other sites. YouTube itself will play it.",
+  "To play it here, sign in at youtube.com in this browser and allow cross-site cookies.",
   href, [["Try playing here", (panel) => { panel.remove(); onTry(); }], ["Next", onNext]]);
 // The player script did not load (a blocker, or a bad connection), so the app cannot control the player.
 export const noControlsPanel = (href, onNext) => panelOf("Player controls did not load", "Check your connection or content blocker, or watch on YouTube.", href, [["Next", onNext]]);
 // Deleted, private, or not allowed to play on other sites: the player only says that it failed.
-export const failPanel = (href, onNext) => panelOf("This video can’t play here",
-  "It may be deleted, private, or blocked from playing on other sites.", href, [["Next", onNext]]);
+// A private video that fails is almost always the browser withholding YouTube's sign-in cookie from the player.
+export const failPanel = (href, onNext, isPrivate, onRetry) => panelOf("This video can’t play here",
+  isPrivate ? "It’s private. Sign in at youtube.com in this browser, allow cross-site cookies, then try again."
+    : "It may be deleted, private, or blocked from playing on other sites.", href, [["Try again", isPrivate && onRetry], ["Next", onNext]]);
 
 let api;
 export const youtubeApi = () => api ||= new Promise((done) => {
@@ -54,6 +56,7 @@ export const youtubeApi = () => api ||= new Promise((done) => {
 });
 
 const MAX_SKIPS = 5; // stop rather than run through a whole list of broken videos
+const MAX_TRIES = 4; // fresh players to try after errors, counted once per chosen video
 export function createDock({ onEnded, onExpand, onNext, hasNext }) {
   const box = make("div", { id: "dock", hidden: true });
   const screen = make("div", { className: "dock-screen" });
@@ -65,7 +68,7 @@ export function createDock({ onEnded, onExpand, onNext, hasNext }) {
   document.body.append(box);
   let frame = null, player = null, ready = false, id = "", slot = null;
   // auto: the next play() comes from autoplay. byItself: the current video did.
-  let auto = false, byItself = false, skips = 0, current = null, tried = "";
+  let auto = false, byItself = false, skips = 0, current = null, tried = "", tries = 0, timer = 0;
   const watchHref = (v) => `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
   const next = () => hasNext() ? () => onNext() : null;
   function skip(wait) {
@@ -76,20 +79,34 @@ export function createDock({ onEnded, onExpand, onNext, hasNext }) {
   }
 
   function save() {
+    try { savePosition(); } catch {}
+  }
+  function savePosition() {
     if (!ready || !id) return;
     // After a switch the player can still report the old video for a moment.
     if (player.getVideoData?.().video_id !== id) return;
     const length = player.getDuration(), at = player.getCurrentTime();
     if (length > 0 && at > 0) { remember(id, at, length); paintProgress(); }
   }
+  function retry(wait) {
+    if (tries >= MAX_TRIES) return false;
+    tries++;
+    const from = id;
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (id === from) { reset(); load(current); } }, wait);
+    return true;
+  }
   function failed() {
     if (!id || screen.querySelector(".private-panel")) return;
+    if (retry((tries + 1) * 1000)) return;
     if (current.private) rememberTry(false);
-    screen.append(failPanel(watchHref(current), next()));
+    screen.append(failPanel(watchHref(current), next(), current.private,
+      // A fresh player, so that a changed sign-in or cookie setting is picked up.
+      () => { const v = current; reset(); tried = v.id; byItself = false; tries = 0; load(v); }));
     skip(1500);
   }
   function changed({ data }) {
-    if (data === 1) { skips = 0; if (tried === id) rememberTry(true); }
+    if (data === 1) { skips = 0; clearTimeout(timer); if (tried === id) rememberTry(true); }
     if (data === 2) save();
     if (data === 0 && player.getVideoData?.().video_id === id) { save(); onEnded(); }
   }
@@ -100,7 +117,11 @@ export function createDock({ onEnded, onExpand, onNext, hasNext }) {
     title.textContent = v.title;
     if (v.id === id) return;
     save();
-    id = v.id; current = v; byItself = fromAutoplay; tried = "";
+    id = v.id; current = v; byItself = fromAutoplay; tried = ""; tries = 0;
+    clearTimeout(timer);
+    // A chosen video gets a fresh player on phones. Autoplay keeps the old one, which is already allowed to play.
+    // A player that never became ready cannot be reused anywhere.
+    if (frame && (!ready || (!fromAutoplay && matchMedia("(pointer: coarse)").matches))) reset();
     screen.querySelector(".private-panel")?.remove();
     if (likelyBlocked(v)) {
       // Keep a working player for the rest of the queue: a new one may not be allowed to autoplay.
@@ -110,7 +131,7 @@ export function createDock({ onEnded, onExpand, onNext, hasNext }) {
     }
     load(v);
   }
-  function reset() { player?.destroy(); screen.replaceChildren(); frame = player = null; ready = false; }
+  function reset() { clearTimeout(timer); try { player?.destroy(); } catch {} screen.replaceChildren(); frame = player = null; ready = false; }
   function load(v) {
     const start = resumeAt(valueOf("p", id));
     if (ready) return player.loadVideoById({ videoId: id, startSeconds: start });

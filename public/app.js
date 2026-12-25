@@ -1,7 +1,7 @@
 import { formatUserDate, matchVideo, parseUserDate, seconds, titleDate } from "./dates.js";
 import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck } from "./videos.js";
 import { createDock, paintProgress, step } from "./player.js";
-import { classifyShorts, sync, syncDue, upgrade } from "./sync.js";
+import { sync, syncDue, upgrade } from "./sync.js";
 import { onMark, syncActivity } from "./store.js";
 import { createSearch } from "./suggest.js";
 import { renderCalendar, renderYou } from "./pages.js";
@@ -223,8 +223,9 @@ function parseTubeHash(h = location.hash) {
   if (cal) return { view: "at-cal", month: cal[1] || "" };
   if (h === "#tube/history") return { view: "at-history" };
   if (h === "#tube/later") return { view: "at-later" };
-  if (h === "#tube/shorts" || h.startsWith("#tube/shorts/"))
-    return { view: "at-shorts", id: h.startsWith("#tube/shorts/") ? decodeURIComponent(h.slice("#tube/shorts/".length)) : null };
+  // Old Shorts links open as regular videos.
+  if (h === "#tube/shorts") return { view: "at" };
+  if (h.startsWith("#tube/shorts/")) return { view: "at-watch", id: decodeURIComponent(h.slice("#tube/shorts/".length)), list: "" };
   if (h.startsWith("#tube/watch/")) {
     const [id, list, playlist] = h.slice("#tube/watch/".length).split("/");
     return { view: "at-watch", id: decodeURIComponent(id), list: list === "list" ? decodeURIComponent(playlist || "*") : "" };
@@ -533,19 +534,7 @@ async function load(force) {
       }
     }
     let checked = false;
-    const checkShorts = async (library) => {
-      const keepStatus = status;
-      checked = true;
-      try {
-        return await classifyShorts(library, api, (done, total) => {
-          status = `Checking YouTube Shorts… ${done} of ${total}`;
-          $("#status").textContent = status;
-        });
-      } catch (e) {
-        if (e.message === "locked") throw e;
-        return { library, changed: false }; // best-effort; uploaded videos still load
-      } finally { status = keepStatus; }
-    };
+    const checkShorts = async (library) => { checked = true; return { library, changed: false }; }; // Shorts are turned off
     const mode = force ? "full" : syncDue(saved);
     if (mode) {
       status = "Syncing with YouTube…";

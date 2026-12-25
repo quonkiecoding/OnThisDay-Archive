@@ -23,7 +23,7 @@ test("short videos and long format are based on duration only", () => {
 });
 
 test("ArchiveTube Shorts are real YouTube Shorts, never duration-only", () => {
-  assert.equal(isYouTubeShort({ short: true, length: 45 }), true);
+  assert.equal(isYouTubeShort({ short: true, length: 45 }), false); // Shorts are turned off
   assert.equal(isYouTubeShort({ short: false, length: 45 }), false);
   assert.equal(isYouTubeShort({ length: 45 }), false); // unknown is not in Shorts
   assert.equal(needsShortCheck({ length: 45 }), true);
@@ -60,23 +60,23 @@ test("page includes embedded player, 4 grid option, short/long tabs and date sea
   assert.ok(!fs.existsSync(new URL("../public/admin.js", import.meta.url)), "old admin script removed");
 });
 
-test("The sidebar follows YouTube's order, with home, watch, Shorts, history and Watch later", () => {
+test("The sidebar follows YouTube's order, with home, watch, history and Watch later", () => {
   const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const dir = new URL("../public/", import.meta.url);
   const js = fs.readdirSync(dir).filter((f) => f.endsWith(".js")).map((f) => fs.readFileSync(new URL(f, dir), "utf8")).join("\n");
   const css = fs.readFileSync(new URL("../public/style.css", import.meta.url), "utf8");
-  const order = ['data-at="home"', 'data-at="shorts"', 'data-group="you"', 'data-at="history"', 'data-view="playlist"',
+  const order = ['data-at="home"', 'data-group="you"', 'data-at="history"', 'data-view="playlist"',
     'data-at="later"', 'data-group="archive"', 'data-view="day"', 'data-group="more"'].map((m) => html.indexOf(m));
   assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), "sidebar order");
-  for (const marker of ['id="archiveTube"', 'data-at="home"', 'data-at="shorts"', 'data-at="history"',
-    'id="atChips"', 'data-chip="all"', 'data-chip="videos"', 'data-chip="shorts"', 'data-chip="history"',
+  for (const marker of ['id="archiveTube"', 'data-at="home"', 'data-at="history"',
+    'id="atChips"', 'data-chip="all"', 'data-chip="videos"', 'data-chip="history"',
     'id="atBody"', 'id="atLoader"', 'id="atSentinel"', 'id="ytProgress"', 'id="ytToast"'])
     assert.ok(html.includes(marker), marker);
   for (const marker of ["#tube/watch/", "#tube/shorts/", "#tube/history", "function tubeRoute", "function renderHome",
     "function renderWatch", "function renderShortsView", "function renderHistory", "function shelfSection",
     "archivetube.history.v1", "archivetube.likes.v1", "IntersectionObserver", "at-shorts", "at-watch",
     "https://www.youtube.com/embed/", "function ytBar", "shortHref", "isYouTubeShort", "function shortStep",
-    "classifyShorts", "parseUserDate", "shorts-feed", 'key.includes("-")', 'tabIndex: "0"'])
+    "parseUserDate", "shorts-feed", 'key.includes("-")', 'tabIndex: "0"'])
     assert.ok(js.includes(marker), marker);
   for (const marker of [".at-grid", ".at-shelf", ".short-card", ".short-slide", ".short-stage", ".short-actions",
     ".short-step", ".shorts-feed", "scroll-snap-type:y mandatory", ".watch-grid", ".yt-player", ".yt-suggest",

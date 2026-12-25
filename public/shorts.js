@@ -6,53 +6,104 @@ import { failPanel, noControlsPanel, likelyBlocked, privatePanel, rememberTry, y
 import { ALLOW, channel, copyLink, embedUrl, fmtDate, loading, now, shortHref, shortThumbOf, shortsFeed, state, thumbFallback, tubeHash, tubeRoute, videos } from "./app.js";
 let muted = false; // the Sound choice, kept from one Short to the next
 // The app's own controls. A layer over the player takes every touch, so a swipe always scrolls the feed.
+// Only the Short on screen has a player: several at once broke autoplay on phones.
+const MAX_TRIES = 4; // fresh players to try after errors
 function shortPlayer(v, box, buttons) {
-  let yt = null, ready = false, state = -1, timer = 0, stopped = false;
+  let yt = null, frame = null, ready = false, active = false, state = -1, timer = 0, retryTimer = 0, tries = 0;
   const tap = el("span", { className: "short-tap" }, svgIcon(TRIANGLE_PATH, 30), el("span", { textContent: "Tap to play" }));
   const layer = el("div", { className: "short-touch", onclick: () => toggle() }, tap);
   const paint = () => {
+    if (!active) return;
     const playing = state === 1 || state === 3;
     buttons.play.replaceChildren(svgIcon(playing ? PAUSE_PATH : TRIANGLE_PATH, 22), el("span", { textContent: playing ? "Pause" : "Play" }));
     buttons.sound.replaceChildren(svgIcon(muted ? MUTED_PATH : SOUND_PATH, 22), el("span", { textContent: muted ? "Muted" : "Sound" }));
   };
   const waiting = () => state !== 1 && state !== 3;
-  const blocked = () => { if (!stopped && waiting()) box.classList.add("tap"); };
+  // Phones may refuse to autoplay with sound. Play muted then, and only ask for a tap if that fails too.
+  function blocked() {
+    if (!active || !ready || !waiting()) return;
+    if (muted) return box.classList.add("tap");
+    muted = true; yt.mute(); yt.playVideo(); paint();
+    toast("Playing without sound. Press Muted to turn it on.");
+    clearTimeout(timer);
+    timer = setTimeout(blocked, 1500);
+  }
   function toggle() {
-    if (!ready) return;
+    if (!ready || !active) return;
+    clearTimeout(timer);
     if (!waiting()) return yt.pauseVideo();
     yt.playVideo();
-    clearTimeout(timer);
     // Some phones only let a player start without sound.
-    timer = setTimeout(() => { if (stopped || !waiting()) return; muted = true; yt.mute(); yt.playVideo(); paint(); toast("Playing without sound. Press Muted to turn it on."); }, 1200);
+    timer = setTimeout(() => { if (!active || !ready || !waiting()) return; muted = true; yt.mute(); yt.playVideo(); paint(); toast("Playing without sound. Press Muted to turn it on."); }, 1200);
   }
-  buttons.play.onclick = toggle;
-  buttons.sound.onclick = () => { muted = !muted; if (ready) muted ? yt.mute() : yt.unMute(); paint(); };
-  paint();
-  const fail = () => {
-    if (v.private) rememberTry(false);
-    if (!box.querySelector(".private-panel")) box.append(failPanel(shortHref(v), () => shortStep(1)));
-  };
-  function attach(frame) {
-    box.append(layer);
+  function start() {
+    if (!ready || !active) return;
+    if (muted) yt.mute();
+    yt.playVideo();
+    clearTimeout(timer);
+    timer = setTimeout(blocked, 2000);
+  }
+  function drop() {
+    clearTimeout(timer); clearTimeout(retryTimer);
+    try { yt?.destroy(); } catch {}
+    yt = frame = null; ready = false; state = -1;
+    box.classList.remove("ready", "tap");
+    for (const node of box.querySelectorAll("iframe,.short-touch,.player-loading")) node.remove();
+  }
+  // Starts again with a fresh player. False when out of tries.
+  function retry(wait) {
+    if (tries >= MAX_TRIES) return false;
+    tries++;
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => { if (!box.isConnected) return; drop(); load(); }, wait);
+    return true;
+  }
+  function fail() {
+    if (retry((tries + 1) * 1000)) return;
+    if (v.private && active) rememberTry(false);
+    box.classList.add("ready");
+    if (!box.querySelector(".private-panel")) box.append(failPanel(shortHref(v), () => shortStep(1), v.private));
+  }
+  function load() {
+    if (frame || box.querySelector(".private-panel")) return;
+    const made = frame = el("iframe", { title: v.title, allow: ALLOW, allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
+    made.onload = () => { if (frame === made) box.classList.add("ready"); };
+    box.append(skelWatcher("", "Loading Short…"), made, layer);
+    made.src = embedUrl(v.id, `&loop=1&playlist=${encodeURIComponent(v.id)}&playsinline=1&controls=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`);
+    setTimeout(() => { if (frame === made) box.classList.add("ready"); }, 6000);
     youtubeApi().then((YT) => {
-      if (stopped || !frame.isConnected) return;
+      if (frame !== made || !made.isConnected) return;
       if (!YT) return box.append(noControlsPanel(shortHref(v), () => shortStep(1)));
-      yt = new YT.Player(frame, { events: {
-        onReady: () => { if (stopped) return; ready = true; if (muted) yt.mute(); yt.playVideo(); timer = setTimeout(blocked, 1500); },
-        onStateChange: ({ data }) => { state = data; if (data === 1) { box.classList.remove("tap"); if (v.private) rememberTry(true); } if (data === 2) box.classList.add("tap"); paint(); },
+      yt = new YT.Player(made, { events: {
+        onReady: () => { if (frame !== made) return; ready = true; start(); },
+        onStateChange: ({ data }) => {
+          if (frame !== made) return;
+          state = data;
+          if (data === 1) {
+            box.classList.remove("tap");
+            if (v.private) rememberTry(true);
+          }
+          if (data === 2) box.classList.add("tap");
+          paint();
+        },
         onAutoplayBlocked: blocked,
-        onError: fail,
+        onError: () => { if (frame === made) fail(); },
       } });
     });
   }
-  function stop() {
-    stopped = true; clearTimeout(timer);
-    try { yt?.destroy(); } catch {}
-    box.classList.remove("ready", "tap");
-    for (const node of box.querySelectorAll("iframe,.short-touch,.player-loading,.private-panel")) node.remove();
-    buttons.play.onclick = buttons.sound.onclick = null;
+  function activate() {
+    active = true;
+    buttons.play.onclick = toggle;
+    buttons.sound.onclick = () => { muted = !muted; if (ready) muted ? yt.mute() : yt.unMute(); paint(); };
+    paint();
+    load();
   }
-  return { attach, stop };
+  function stop() {
+    active = false; drop();
+    buttons.play.onclick = buttons.sound.onclick = null;
+    box.querySelector(".private-panel")?.remove();
+  }
+  return { activate, stop };
 }
 export function shortStep(delta) {
   const feed = $(".shorts-feed");
@@ -129,23 +180,17 @@ export function renderShortsView(body) {
       old?.classList.remove("active");
       old?.removeAttribute("aria-current");
     }
-    const v = byId.get(id), slide = slideOf.get(id), player = slide.querySelector(".short-player");
+    const v = byId.get(id), slide = slideOf.get(id), at = shorts.indexOf(v);
     activeId = id; state.shortId = id; state.playingShort = id;
     slide.classList.add("active"); slide.setAttribute("aria-current", "true");
     addHistory(id);
-    grow(shorts.indexOf(v) + 10);
+    grow(at + 10);
     document.title = `${v.title} · OnThisDay`;
-    const own = playingNow = shortPlayer(v, player, buttonsOf.get(id));
-    const start = () => {
-      const loading = skelWatcher("", "Loading Short…");
-      const frame = el("iframe", { title: v.title, allow: ALLOW, allowFullscreen: true, referrerPolicy: "strict-origin-when-cross-origin" });
-      frame.onload = () => { if (activeId === id) player.classList.add("ready"); };
-      player.append(loading, frame);
-      frame.src = embedUrl(v.id, `&loop=1&playlist=${encodeURIComponent(v.id)}&playsinline=1&controls=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`);
-      own.attach(frame);
-      setTimeout(() => { if (activeId === id) player.classList.add("ready"); }, 6000);
-    };
-    if (likelyBlocked(v)) player.append(privatePanel(shortHref(v), start, () => shortStep(1))); else start();
+    // Pictures for five Shorts are fetched ahead; the video only for the one on screen.
+    for (const x of shorts.slice(Math.max(0, at - 1), Math.max(0, at - 1) + 5)) slideOf.get(x.id).querySelector(".short-poster").loading = "eager";
+    const box = slide.querySelector(".short-player"), own = playingNow = shortPlayer(v, box, buttonsOf.get(id));
+    if (likelyBlocked(v)) box.append(privatePanel(shortHref(v), () => own.activate(), () => shortStep(1)));
+    else own.activate();
     const hash = tubeHash();
     if (location.hash !== hash) history.replaceState(null, "", hash);
   };

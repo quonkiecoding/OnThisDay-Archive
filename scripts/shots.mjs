@@ -13,7 +13,7 @@ const videos = Array.from({ length: 80 }, (_, i) => ({ id: `vid${String(i).padSt
 const lib = (v) => ({ playlist: "UU", syncedAt: 9e12, fullAt: 9e12, videos: v, playlists: v.length ? [{ id: "PLaaaaaaaaaa", title: "Summer holidays", syncedAt: 1, videos: v.slice(1, 6) }] : [] });
 const ids = videos.slice(1, 8).map((v) => v.id);
 const activity = (on) => on ? { h: Object.fromEntries(ids.map((id, i) => [id, [1000 + i, 1]])), w: Object.fromEntries(ids.map((id) => [id, [1000, 1]])), r: { [ids[0]]: [1, 1] } } : {};
-const screens = { home: "#tube", onthisday: "", all: "#all", watch: `#tube/watch/${videos[1].id}`, shorts: `#tube/shorts/${videos[0].id}`,
+const screens = { home: "#tube", onthisday: "", all: "#all", watch: `#tube/watch/${videos[1].id}`,
   you: "#tube/you", calendar: "#tube/calendar", playlists: "#playlist", history: "#tube/history", later: "#tube/later" };
 const sizes = [[360, 740, true], [390, 844, true], [844, 390, true], [1280, 800, false]];
 const only = process.argv.slice(2);
