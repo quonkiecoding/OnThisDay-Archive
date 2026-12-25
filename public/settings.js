@@ -1,3 +1,4 @@
+import { makeBackup, readBackup } from "./backup.js";
 const $ = (s) => document.querySelector(s);
 let toastTimer;
 function toast(text) {
@@ -31,6 +32,35 @@ async function read(file) {
     toast("File read. Press Save keys.");
   } catch { toast("Could not read that file."); }
 }
+async function call(path, body) {
+  const res = await fetch(path, body && { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.error === "signin" ? "Connect YouTube first (step 5)." : data?.error || "The request failed.");
+  return data;
+}
+$("#export").onclick = async () => {
+  try {
+    const file = makeBackup(await call("/api/library"), await call("/api/activity"));
+    const link = Object.assign(document.createElement("a"), { download: "onthisday-export.json",
+      href: URL.createObjectURL(new Blob([JSON.stringify(file)], { type: "application/json" })) });
+    link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  } catch (e) { toast(e.message); }
+};
+$("#import").onchange = async (e) => {
+  const chosen = e.target.files[0]; e.target.value = "";
+  if (!chosen) return;
+  try {
+    if (chosen.size > 20e6) throw new Error("That file is too large.");
+    const backup = readBackup(await chosen.text());
+    const library = await call("/api/library") || { playlist: "", syncedAt: 0, fullAt: 0, videos: [] };
+    const have = library.playlists || [];
+    const added = backup.playlists.filter((p) => !have.some((q) => q.id === p.id));
+    const fit = added.slice(0, Math.max(0, 50 - have.length));
+    if (fit.length) await call("/api/library", { ...library, playlists: [...have, ...fit] });
+    await call("/api/activity?restore", backup.activity);
+    toast(fit.length < added.length ? `Imported, but ${added.length - fit.length} playlists did not fit (50 at most).` : "Imported.");
+  } catch (error) { toast(error.message); }
+};
 $("#file").onchange = (e) => e.target.files[0] && read(e.target.files[0]);
 $("#drop").ondragover = (e) => e.preventDefault();
 $("#drop").ondrop = (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) read(e.dataTransfer.files[0]); };

@@ -17,9 +17,14 @@ export class ActivityStore {
     }
     // Nothing below awaits between reading and writing, apart from the request body read first.
     const body = req.method === "PUT" ? await req.json() : null;
+    const restore = new URL(req.url).searchParams.has("restore");
     let doc = this.get("doc"), since = this.get("since") || 0;
     if (req.method === "DELETE") { since = Date.now(); doc = empty(); this.set("since", since); this.set("doc", doc); }
     if (body) {
+      if (restore && since) for (const list of Object.values(body)) {
+        Object.values(list || {}).filter((e) => e?.[0] <= since && e[1]).sort((a, b) => a[0] - b[0])
+          .forEach((e, i) => { e[0] = since + i + 1; });
+      }
       // Changes made before the data was deleted are refused.
       for (const list of Object.values(body)) for (const [id, entry] of Object.entries(list || {})) if (!(entry?.[0] > since)) delete list[id];
       const next = merge(doc, body);

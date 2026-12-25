@@ -196,9 +196,9 @@ async function library(req, url, env, jar) {
 }
 
 // Watch history, likes, Watch later and resume positions. Changes are merged by time, never overwritten.
-async function store(env, method = "GET", body) {
+async function store(env, method = "GET", body, query = "") {
   const stub = env.ACTIVITY.get(env.ACTIVITY.idFromName("owner"));
-  const res = await stub.fetch("https://store/", { method, ...(body && { body: JSON.stringify(body) }) });
+  const res = await stub.fetch(`https://store/${query}`, { method, ...(body && { body: JSON.stringify(body) }) });
   if (!res.ok) throw new Error("Activity storage failed.");
   return res.json();
 }
@@ -209,7 +209,7 @@ async function activity(req, url, env, jar) {
   if (!(await unseal(await config(env), jar["__Host-yt"] || ""))) return json({ error: "signin" }, 401);
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return json({ error: "Bad activity." }, 400);
-  return json((await store(env, "PUT", body)).doc);
+  return json((await store(env, "PUT", body, url.searchParams.has("restore") ? "?restore" : "")).doc);
 }
 
 // Channel name and picture, kept in KV so every device shows them. No tokens go in it.

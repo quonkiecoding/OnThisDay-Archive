@@ -18,5 +18,7 @@
 <details class="card" id="connect"><summary><b>5</b>Connect YouTube</summary><p>Sign in with the account that owns the channel.</p>
 <a class="pill main" href="/auth/start">Sign in with Google</a>
 <form method="post" action="/auth/signout"><button class="pill">Sign out of YouTube</button></form></details>
+<details class="card" id="backup"><summary><b>⇅</b>Export and import</summary><p>A file with your playlists, history, likes, Watch later and positions. No passwords, keys or tokens. Importing adds to what is here.</p>
+<p><button type="button" class="pill main" id="export">Export</button> <label class="pill">Import<input type="file" id="import" accept=".json,application/json" hidden></label></p></details>
 <details class="card"><summary><b>i</b>Dates and search</summary><p>Dates are read from video titles only (<code>YYYY MM DD</code>, <code>YYYY-MM-DD</code>, compact screen-recording dates). The date picker and search box accept European <code>DD-MM-YYYY</code> or <code>MM-DD-YYYY</code>; when ambiguous, <code>DD-MM-YYYY</code> is used.</p></details>
 <div id="toast" role="status"></div></main></body></html>
