@@ -152,11 +152,17 @@ async function shortKinds(url) {
 // The saved copy of the video list, shared by every device that knows the password.
 async function library(req, url, env, jar) {
   if (!env.CONFIG) return json({ error: "Storage (KV) is not set up." }, 503);
-  if (req.method !== "PUT") return json(upgrade(JSON.parse(await env.CONFIG.get("library") || "null")));
+  if (!env.ACTIVITY) return json({ error: "Storage is not set up." }, 503);
+  const { since } = await store(env); // when signing out last deleted everything
+  if (req.method !== "PUT") {
+    const found = upgrade(JSON.parse(await env.CONFIG.get("library") || "null"));
+    return json(since ? { ...(found || { playlist: "", syncedAt: 0, fullAt: 0, videos: [], playlists: [] }), since } : found);
+  }
   if (req.headers.get("Origin") !== url.origin) return json({ error: "Blocked." }, 403);
   if (!(await unseal(await config(env), jar["__Host-yt"] || ""))) return json({ error: "signin" }, 401);
   const body = await req.json().catch(() => null);
   if (typeof body?.playlist !== "string" || !Array.isArray(body.videos)) return json({ error: "Bad library." }, 400);
+  if (since && body.since !== since) return json({ error: "Saved data was deleted by signing out. Reload this page." }, 409);
   // Each list is capped. `cut` records what was left out, so the page can say so.
   const LIMIT = 10000, cut = { videos: 0, playlist: 0, examples: [] };
   const clean = (list, limit) => list.slice(0, limit).map((v) => ({
@@ -292,7 +298,7 @@ async function handle(req, env) {
     }
     if (path === "/auth/signout" && req.method === "POST") {
       // Signing out also removes the saved video list and synced activity.
-      if (req.headers.get("Origin") === url.origin) { await env.CONFIG?.delete("library"); await env.CONFIG?.delete("channel"); await env.CONFIG?.delete("activity"); }
+      if (req.headers.get("Origin") === url.origin) { if (env.ACTIVITY) await store(env, "DELETE"); await env.CONFIG?.delete("library"); await env.CONFIG?.delete("channel"); await env.CONFIG?.delete("activity"); }
       return redirect("/", cookie("yt", "", 0));
     }
     if (path === "/api/channel") return channel(env, jar);

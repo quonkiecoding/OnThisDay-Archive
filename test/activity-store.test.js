@@ -12,3 +12,11 @@ test("KV activity is migrated without loss, and close writes both survive", asyn
   const { doc } = await call();
   assert.deepEqual(doc, { ...old, w: { c: [3, 1], d: [5, 1], e: [6, 1] } });
 });
+
+test("after signing out deletes the data, older changes are refused", async () => {
+  const call = setup(JSON.stringify({ w: { a: [1, 1] } }));
+  await call("PUT", { w: { b: [2, 1] } });
+  const { since } = await call("DELETE");
+  const { doc } = await call("PUT", { w: { old: [since - 1, 1], fresh: [since + 1, 1] } });
+  assert.deepEqual(Object.keys(doc.w), ["fresh"]);
+});

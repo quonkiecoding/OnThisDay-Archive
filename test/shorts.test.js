@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
+import { fakeStore } from "./store-fake.js";
 import { sync, classifyShorts, SHORTS_BATCH } from "../public/sync.js";
 
 const site = "https://site.test";
@@ -40,6 +41,7 @@ globalThis.fetch = async (input, init = {}) => {
 const store = new Map();
 const env = { APP_PASSWORD: "pw", GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s",
   CONFIG: { get: async (k) => store.get(k) ?? null, put: async (k, v) => store.set(k, v), delete: async (k) => store.delete(k) } };
+env.ACTIVITY = fakeStore(env);
 const send = (path, init = {}, jar = "") => worker.fetch(new Request(site + path, { ...init, headers: { Cookie: jar, Origin: site, ...init.headers } }), env);
 
 async function loginJar() {

@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker.js";
+import { fakeStore } from "./store-fake.js";
 import { sync, syncDue } from "../public/sync.js";
 
 let channel = Array.from({ length: 120 }, (_, i) => ({ id: `v${i}`, title: `2020 01 01 Part ${120 - i}` }));
@@ -25,6 +26,7 @@ globalThis.fetch = async (input) => {
 const store = new Map();
 const env = { APP_PASSWORD: "pw", GOOGLE_CLIENT_ID: "x.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "s",
   CONFIG: { get: async (k) => store.get(k) ?? null, put: async (k, v) => store.set(k, v), delete: async (k) => store.delete(k) } };
+env.ACTIVITY = fakeStore(env);
 const site = "https://site.test";
 const send = (path, init = {}, jar = "") => worker.fetch(new Request(site + path, { ...init, headers: { Cookie: jar, Origin: site, ...init.headers } }), env);
 
@@ -81,6 +83,7 @@ test("sync: full, quick, rename, delete, interrupted, saved, signed out", async 
 });
 
 test("playlist read, library persistence and sync keeping the playlist", async () => {
+  env.ACTIVITY = fakeStore(env); // a site that has not been signed out; an earlier test signs out
   const jar = await signedIn();
   const get = async (path, params) => {
     const res = await send(`${path}?${new URLSearchParams(params)}`, {}, jar), data = await res.json();
@@ -101,6 +104,7 @@ test("playlist read, library persistence and sync keeping the playlist", async (
 });
 
 test("the saved copy is capped at 10,000 and says what was left out", async () => {
+  env.ACTIVITY = fakeStore(env); // a site that has not been signed out; an earlier test signs out
   const jar = await signedIn();
   const videos = Array.from({ length: 10003 }, (_, i) => ({ id: `v${i}`, title: `clip ${i}`, thumb: "", length: 1 }));
   const put = async (body) => (await send("/api/library", { method: "PUT", body: JSON.stringify(body) }, jar)).json();
@@ -110,4 +114,13 @@ test("the saved copy is capped at 10,000 and says what was left out", async () =
   const stored = await (await send("/api/library", {}, jar)).json();
   assert.equal(stored.videos.length, 10000);
   assert.equal((await put(stored)).cut.videos, 3); // saving the cut copy again keeps the warning
+});
+
+test("a library saved before a sign-out is refused", async () => {
+  env.ACTIVITY = fakeStore(env);
+  await env.ACTIVITY.get().fetch("https://s/", { method: "DELETE" });
+  const login = await send("/login", { method: "POST", body: new URLSearchParams({ password: "pw" }) });
+  const session = login.headers.get("Set-Cookie").split(";")[0];
+  const { since } = await (await send("/api/library", {}, session)).json();
+  assert.ok(since > 0);
 });

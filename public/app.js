@@ -501,8 +501,9 @@ function failed(e, retry = () => load()) {
 
 // Shows the saved copy straight away, then asks YouTube only if it is out of date (or "Sync now").
 // Unknown short candidates are checked against youtube.com/shorts/<id> and saved in the library too.
+let since = 0; // sent back with every save, so a copy from before a sign-out is refused
 const putLibrary = async (library) => {
-  const reply = await api("/api/library", null, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(library) });
+  const reply = await api("/api/library", null, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...library, since }) });
   library.cut = reply.cut; // what the 10,000 limit left out
   notice("save", "");
 };
@@ -525,6 +526,7 @@ async function load(force) {
     if (!readServer || !saved) {
       try {
         const server = upgrade(await api("/api/library"));
+        since = server?.since || 0;
         readServer = true;
         saved = server;
         if (server) show(server.videos);

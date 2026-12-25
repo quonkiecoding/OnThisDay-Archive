@@ -20,6 +20,8 @@ export class ActivityStore {
     let doc = this.get("doc"), since = this.get("since") || 0;
     if (req.method === "DELETE") { since = Date.now(); doc = empty(); this.set("since", since); this.set("doc", doc); }
     if (body) {
+      // Changes made before the data was deleted are refused.
+      for (const list of Object.values(body)) for (const [id, entry] of Object.entries(list || {})) if (!(entry?.[0] > since)) delete list[id];
       const next = merge(doc, body);
       if (JSON.stringify(next) !== JSON.stringify(doc)) this.set("doc", doc = next);
     }
