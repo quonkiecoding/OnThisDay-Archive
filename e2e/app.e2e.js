@@ -20,6 +20,7 @@ async function open(t, hash = "", replies = {}, screen = { viewport: { width: 12
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    if (screen.fakeYT && url.href === "https://www.youtube.com/iframe_api") return route.fulfill({ contentType: "text/javascript", body: FAKE_YT });
     if (url.origin !== ORIGIN) return route.abort();
     const reply = { "/api/library": () => ({ json: library }), "/api/settings": () => ({ json: { connected: true } }),
       "/api/channel": () => ({ json: null }), ...replies }[url.pathname];
@@ -146,4 +147,18 @@ test("search suggestions work by keyboard, and playlists open and remove one by 
   await page.click("#playlistRemove");
   await page.waitForSelector(".playlist-cards a");
   assert.deepEqual(saved.playlists.map((p) => p.title), ["First list"]);
+});
+
+test("light theme: every duration badge has white text", async (t) => {
+  const page = await open(t, "#all", {}, { viewport: { width: 1280, height: 800 }, colorScheme: "light" });
+  const white = (selector) => page.locator(selector).first().evaluate((n) => getComputedStyle(n).color);
+  await page.waitForSelector(".thumb b");
+  assert.equal(await white(".thumb b"), "rgb(255, 255, 255)");
+  await page.locator("#results .video").first().click();
+  await page.waitForSelector(".yt-s-thumb b");
+  assert.equal(await white(".yt-s-thumb b"), "rgb(255, 255, 255)");
+  await page.click('.tabbar button, #menu');
+  await page.evaluate(() => { location.hash = "#tube/history"; });
+  await page.waitForSelector(".hist-thumb b");
+  assert.equal(await white(".hist-thumb b"), "rgb(255, 255, 255)");
 });
