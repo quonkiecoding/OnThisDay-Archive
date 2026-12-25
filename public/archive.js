@@ -1,4 +1,4 @@
-import { formatUserDate, matchVideo, nearbyDays, onThisDay, titleDate } from "./dates.js";
+import { formatUserDate, nearbyDays, onThisDay, search, titleDate } from "./dates.js";
 import { durationLabel, isLong, isShort } from "./videos.js";
 import { $, el } from "./dom.js";
 import { ago, atEmpty, groups, order, tiles } from "./cards.js";
@@ -66,7 +66,8 @@ export function renderArchive() {
     : state.view === "playlist" ? (pl?.videos || []).map((v) => ({ ...v, date: titleDate(v.title) }))
     : dated;
   const text = $("#search").value.trim();
-  if (searching) list = list.filter((v) => matchVideo(v, text));
+  let close = false;
+  if (searching) ({ list, close } = search(list, text));
 
   const select = $("#year"), wanted = state.year;
   const years = [...new Set(list.filter((v) => v.date).map((v) => v.date.slice(0, 4)))].sort().reverse();
@@ -91,7 +92,7 @@ export function renderArchive() {
     out.append(el("h2", {}, "Playlists"), playlistCards(),
       el("button", { className: "pill main add-playlist", type: "button", disabled: playlistBusy, onclick: () => showPlaylistModal() }, "Add a playlist"));
   } else if (searching) {
-    out.append(el("p", { textContent: list.length ? `${list.length} result${list.length === 1 ? "" : "s"} for “${text}”`
+    out.append(el("p", { textContent: close ? `No exact match for “${text}”. Showing close matches.` : list.length ? `${list.length} result${list.length === 1 ? "" : "s"} for “${text}”`
       : `No results for “${text}”. Try fewer words, a month, or a date like 24-12-2024.` }), tiles(list));
   } else if (!list.length && state.view === "day" && !select.value && nearbyDays(videos, today).list.length) {
     const near = nearbyDays(videos, today);

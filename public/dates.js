@@ -58,7 +58,7 @@ export function seconds(iso) {
 // Search: every word must match, in any order. A typed date must equal the video's date, and a month
 // name ("December", "dec") also matches videos dated in that month.
 const MONTH_NAMES = "january february march april may june july august september october november december".split(" ");
-export function matchVideo(v, query) {
+export function matchVideo(v, query, typos = false) {
   const raw = String(query ?? "").trim();
   const whole = parseUserDate(raw);
   if (whole) return v.date === whole;
@@ -68,8 +68,26 @@ export function matchVideo(v, query) {
   if (dates.length && !dates.includes(v.date)) return false;
   return tokens.filter((t) => !parseUserDate(t)).every((word) => {
     const month = MONTH_NAMES.findIndex((m) => m === word || m.slice(0, 3) === word) + 1;
-    return text.includes(word) || (month > 0 && +(v.date || "").slice(5, 7) === month);
+    return text.includes(word) || (typos && misspelt(word, text)) || (month > 0 && +(v.date || "").slice(5, 7) === month);
   });
+}
+
+// One letter wrong, missing, extra or swapped. Only for words of four or more, and never for numbers.
+function oneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  const rest = (x, y) => a.slice(i + x) === b.slice(i + y);
+  return rest(1, 1) || rest(1, 0) || rest(0, 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && rest(2, 2));
+}
+const misspelt = (word, text) => word.length >= 4 && !/\d/.test(word)
+  && text.split(/[^\p{L}\p{N}]+/u).some((w) => oneEdit(word, w) || oneEdit(word, w.slice(0, word.length)));
+// Exact matches, or close ones when there are none.
+export function search(list, query) {
+  const exact = list.filter((v) => matchVideo(v, query));
+  if (exact.length) return { list: exact, close: false };
+  const close = list.filter((v) => matchVideo(v, query, true));
+  return { list: close, close: close.length > 0 };
 }
 
 // For an empty OnThisDay: earlier years' videos within a few days of today, else from the same month.

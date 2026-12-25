@@ -1,6 +1,6 @@
 import { applyAddress, go, onBack, openWatch, restorePlace, tubeRoute, savePlace } from "./routes.js";
 import { closePlaylistModal, playlistOf, playlists, showPlaylistModal, syncPlaylist, wirePlaylists } from "./playlists.js";
-import { formatUserDate, matchVideo, parseUserDate, titleDate } from "./dates.js";
+import { formatUserDate, parseUserDate, search, titleDate } from "./dates.js";
 import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck, rankSuggestions } from "./videos.js";
 import { createDock, paintProgress, step } from "./player.js";
 import { videoIndex } from "./lookup.js";
@@ -522,7 +522,7 @@ $("#pick").onchange = (e) => pickDay(e.target.value);
 $("#pick").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); pickDay(e.target.value); } };
 // The first letter adds one history entry; later letters update it, so one Back leaves the search.
 $("#search").oninput = () => {
-  if (searchQ()) { state.year = ""; go({ view: "search" }, state.view === "search"); }
+  if (searchQ()) { if (state.view !== "search") state.year = ""; go({ view: "search" }, state.view === "search"); }
   else if (state.view !== "search") return;
   else if (history.state?.inside) history.back();
   else go({ view: "day" }, true); // opened straight from a search link
@@ -536,7 +536,7 @@ $("#searchBack").onclick = () => {
 };
 createSearch({
   input: $("#search"),
-  titles: (text) => rankSuggestions(videos.filter((v) => matchVideo(v, text)), text, (v) => titleDate(v.title)).slice(0, 8),
+  titles: (text) => rankSuggestions(search(videos, text).list, text, (v) => titleDate(v.title)).slice(0, 8),
   open: (v) => openWatch(v),
 });
 $("#year").onchange = (e) => { state.year = e.target.value; savePlace(); render(); };

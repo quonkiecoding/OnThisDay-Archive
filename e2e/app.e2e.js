@@ -502,3 +502,19 @@ for (const [name, hash, button] of [["a playlist", "#playlist/PLqqqqqqqqqq", "#p
     await page.waitForSelector(".queue-list a");
     assert.deepEqual((await page.locator(".queue-list a").allTextContents()).map((s) => s.match(/today \d/)[0]), titles.map((s) => s.match(/today \d/)[0]));
   });
+
+test("phone: search keeps the chosen year while typing, and forgives a small typo", async (t) => {
+  const page = await open(t, "#all", {}, phone);
+  await page.waitForSelector("#results .video-wrap");
+  await page.click("#searchOpen");
+  await page.keyboard.type("clip");
+  await page.keyboard.press("Enter");
+  await page.click("#filterBtn");
+  await page.selectOption("#year", "2019");
+  await page.click("#search");
+  await page.keyboard.type(" 4");
+  assert.equal(await page.locator("#year").inputValue(), "2019");
+  await page.fill("#search", "cilp 14");
+  await page.getByText("Showing close matches").waitFor();
+  assert.ok(await rows(page) > 0);
+});
