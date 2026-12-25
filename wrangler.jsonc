@@ -2,6 +2,8 @@
   "name": "onthisday-archived",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-01",
+  // A failing test stops the deploy. `wrangler dev` runs this too.
+  "build": { "command": "npm test" },
   // Keep variables you type into the Cloudflare dashboard when it redeploys.
   "keep_vars": true,
   // Every request goes through the Worker first, so the password covers all files.
