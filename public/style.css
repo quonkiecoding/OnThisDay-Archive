@@ -720,3 +720,8 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
 .cal-grid .heat-1{background:#5c1a28}.cal-grid .heat-2{background:#97152f}.cal-grid .heat-3{background:#d9002b}
 [data-theme=light] .cal-grid .heat-1{background:#ffd0d8;color:#0f0f0f}[data-theme=light] .cal-grid .heat-2{background:#ff99a9;color:#0f0f0f}[data-theme=light] .cal-grid .heat-3{background:#c40027}
 .cal-grid [aria-current=date]{box-shadow:inset 0 0 0 2px var(--text);opacity:1}
+
+/* Phase 3: empty states */
+.at-shelf .at-empty{padding:var(--s4)}.at-shelf .at-empty h2{font-size:var(--fs16)}
+.at-empty .pill{display:inline-flex;align-items:center;min-height:44px}
+.at-empty svg{color:var(--soft)}

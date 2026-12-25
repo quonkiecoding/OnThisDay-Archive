@@ -4,7 +4,7 @@ import { clock, el } from "./dom.js";
 import { CHEV_LEFT, CHEV_RIGHT, svgIcon } from "./icons.js";
 import { laterIds, toggleLater, watchHistory } from "./activity.js";
 import { queueCards } from "./batch.js";
-import { AT_BATCH, channel, copyLink, currentPlaylistIds, fmtDate, now, openWatch, render, shortHref, shortThumbOf, state, thumbFallback, thumbOf, today, tubeRoute, youtubeHref } from "./app.js";
+import { AT_BATCH, channel, copyLink, currentPlaylistIds, fmtDate, now, openWatch, render, shortHref, shortThumbOf, state, thumbFallback, thumbOf, today, tubeRoute, videos, youtubeHref } from "./app.js";
 // The saved API links are 320px. hqdefault is 480px with bars that the 16:9 box crops away.
 export function thumbImg(src, sizes = "(max-width: 700px) 100vw, 360px") {
   const img = el("img", { alt: "", loading: "lazy", decoding: "async" });
@@ -61,7 +61,9 @@ export const groups = (list, key) => list.reduce((m, v) => m.set(key(v), [...(m.
 export const ago = (y) => { const n = now.getFullYear() - y; return n === 0 ? "this year" : n > 0 ? `${n} year${n > 1 ? "s" : ""} ago` : ""; };
 
 export const atEmpty = (title, text, icon = null) => el("div", { className: "at-empty" }, icon ? svgIcon(icon, 48) : null,
-  el("h2", { textContent: title }), el("p", { textContent: text }));
+  el("h2", { textContent: title }), el("p", { textContent: text }),
+  videos.length ? el("button", { className: "pill", type: "button", textContent: "Go to Home", onclick: () => tubeRoute("at") })
+    : el("a", { className: "pill", href: "/settings", textContent: "Open Settings" }));
 export const openWatchHandler = (v) => (e) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
   e.preventDefault();

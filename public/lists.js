@@ -8,7 +8,7 @@ import { channel, fmtDate, relTime, render, saved, show, thumbOf, videos, youtub
 export function renderLater(body) {
   body.replaceChildren(el("div", { className: "hist-head" }, el("h1", { textContent: "Watch later" })));
   const list = laterIds().map((id) => videos.find((v) => v.id === id)).filter(Boolean);
-  if (!list.length) return body.append(atEmpty("Nothing saved yet", "Press Save on a video or Short. The list stays in this browser and changes nothing on YouTube.", HISTORY_PATH));
+  if (!list.length) return body.append(atEmpty("Nothing saved yet", "Press Save on a video to keep it here, synced between your devices.", HISTORY_PATH));
   const short = list.filter(isYouTubeShort), long = list.filter((v) => !isYouTubeShort(v));
   if (short.length) body.append(shelfSection({ title: "Shorts", icon: SHORTS_PATH, cards: short.map(shortCard) }));
   body.append(queueCards(el("div", { className: "at-grid" }), long, (v) => atCard(v)));
@@ -21,7 +21,7 @@ export function renderHistory(body) {
   body.append(el("div", { className: "hist-head" }, el("h1", { textContent: "Watch history" }),
     items.length ? el("button", { className: "pill", type: "button", onclick: () => { clearHistory(); toast("Watch history cleared"); render(); } }, "Clear all watch history") : null));
   if (!items.length) {
-    body.append(atEmpty("Your watch history is empty", "Videos you watch on ArchiveTube will show up here, newest first. Nothing is sent anywhere — it is saved only in this browser.", HISTORY_PATH));
+    body.append(atEmpty("Your watch history is empty", "Videos you watch show up here, synced between your devices.", HISTORY_PATH));
     return;
   }
   const watchedShorts = items.filter((x) => isYouTubeShort(x.v)).map((x) => x.v);

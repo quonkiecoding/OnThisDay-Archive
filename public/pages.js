@@ -19,11 +19,11 @@ export function renderYou(body) {
       el("button", { className: "pill", type: "button", textContent: "Calendar", onclick: () => tubeRoute("at-cal") }),
       el("a", { className: "pill", href: "/settings", textContent: "Settings" }))));
   const shelf = (title, icon, list, empty, onMore) => {
-    if (!list.length) return body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: title }), el("p", { className: "side-empty", textContent: empty })));
+    if (!list.length) return body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: title }), atEmpty("Nothing here yet", empty, icon)));
     body.append(shelfSection({ title, icon, more: onMore && "View all", onMore, cards: list.slice(0, 30).map((v) => atCard(v)) }));
   };
   shelf("History", HISTORY_PATH, historyItems().map((x) => x.v), "Videos you watch show up here.", () => tubeRoute("at-history"));
-  shelf("Watch later", SAVE_PATH, laterIds().map(findVideo).filter(Boolean), "Press Save on a video or Short.", () => tubeRoute("at-later"));
+  shelf("Watch later", SAVE_PATH, laterIds().map(findVideo).filter(Boolean), "Press Save on a video to keep it here.", () => tubeRoute("at-later"));
   shelf("Liked videos", THUMB_UP, [...liked].map(findVideo).filter(Boolean), "Videos you like show up here.");
   body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: "Playlists" }), playlistCards(),
     el("button", { className: "pill main add-playlist", type: "button", textContent: "Add a playlist", onclick: () => showPlaylistModal() })));
