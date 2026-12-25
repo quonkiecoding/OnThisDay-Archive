@@ -2,28 +2,20 @@
 
 Work from top to bottom. Nobody is awake to answer questions.
 
-## Redo list (checked 25 Dec 2026)
+## Redo list (updated 25 Dec 2026, after the fix run)
 
-**Read this first.** Ticks were checked against the code, the tests (43 unit, 40 browser, Chromium) and screenshot checks (no sideways scrolling or touch targets under 44px). `[ ]` = not done or partly done. `[!]` = cannot be called done here.
+Checked with 50 unit and 46 browser tests (Chromium). Details in `END_LOG.md`.
 
-| Task | What is missing | What to do |
+| Task | What is left | What to do |
 |---|---|---|
-| **32** | All of it. An open tab can overwrite another device's newer video list. Do this first. | Test with two clients, then add a version to the library: the Worker refuses an old one with 409; the page re-reads, merges, retries, and re-reads when the tab returns. |
-| **33** | README "Local data" still says history, likes and Watch later stay in your browser. No test. | Fix the README and add a test for both empty-page messages. |
-| **35** | The notice says 10,000 "per list". A 51st playlist is dropped silently. | Say all playlists share 10,000. Refuse the 51st with a reason, including from "Pick from your channel". |
 | **51** `[!]` | Shorts are turned off, so its controls are not in the app. | A human decides: restore or remove. |
 | **63** `[!]` | Phone tests have never run in WebKit. | `npx playwright install webkit && npm run test:webkit` |
-| **D1** | Many colors are still literal values. | Move them into variables and compare screenshots. |
-| **67** | README does not describe device tests or Phase 7, and still describes a Shorts feed. Unused styles remain. | Update README, screenshots and `CLAUDE.md`; remove unused CSS. |
 
 **Ticked, but only partly checked**
-- **D2, D7:** how cards look was judged by eye in an earlier run; there is no test for "each date once".
-- **49:** export and import of activity is tested in the browser; importing playlists is not.
+- **32:** tested against the real Worker code with a fake Durable Object, not on Cloudflare.
+- **D7:** how cards look was judged by eye.
 - **55, and every player task (36, 53, 59):** tested with a fake YouTube only.
-- **S2:** WebKit is not installed in this environment.
 - **39–44:** need real devices. Use `/testlab.html`.
-
-Phase 7 was done on request while 32, 33 and 35 were still open, although its rule says to wait.
 
 ## How to work
 
@@ -146,7 +138,7 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 
 ## Last
 
-- [ ] **67** Update README, screenshots and `CLAUDE.md` to match the app. Remove unused styles.
+- [x] **67** Update README, screenshots and `CLAUDE.md` to match the app. Remove unused styles. — done: README, `docs/screenshot.png` and `CLAUDE.md` updated; nine unused classes removed. The intro GIF was not redone.
 - [x] **Report** Under **Notes for the morning**, list what was done, what is `[!]`, choices made and what needs a real device. — done: see the Redo list and the notes below.
 
 ## For a human, not the agent (handoff 39–44)
@@ -216,3 +208,7 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 **Choices:** a shuffled order lasts for the tab. Close search matches show only when nothing matches exactly (words of 4+ letters, no numbers). The year view rings today's day and month in any year.
 **Needs a real account or device:** listing your own playlists (55), year view and shuffle on a phone.
 **Not done:** see the Redo list at the top.
+
+### Fix run (25 Dec 2026)
+
+**Done:** 32, 33, 35, D1, 67, and tests for two partly checked items (each date once; importing playlists). See `END_LOG.md`.
