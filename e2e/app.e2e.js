@@ -432,3 +432,25 @@ test("phone: autoplay gives up after five videos that cannot play", async (t) =>
   await page.waitForTimeout(2500); // a sixth skip would land on vid(9)
   assert.match(page.url(), new RegExp(vid(8)));
 });
+
+test("phone: Watch later shows a video that is only in a playlist", async (t) => {
+  const only = { ...videos[0], id: "playlistonly", title: "2020 01 01 only in a playlist" };
+  const page = await open(t, "#tube/later", { "/api/library": () => ({ json: { ...library, playlists: [{ id: "PLcccccccccc", title: "P", syncedAt: 1, videos: [only] }] } }),
+    "/api/activity": () => ({ json: { w: { playlistonly: [5, 1] } } }) }, phone);
+  await page.getByText("only in a playlist").first().waitFor();
+});
+
+test("10,000 videos: history, Watch later and the watch page stay quick", async (t) => {
+  const many = Array.from({ length: 10000 }, (_, i) => ({ ...videos[1], id: `big${String(i).padStart(8, "0")}`, title: `${2015 + (i % 10)} 03 15 clip ${i}` }));
+  const marks = Object.fromEntries(many.slice(-200).map((v, i) => [v.id, [1000 + i, 1]]));
+  const page = await open(t, "#all", { "/api/library": () => ({ json: { ...library, videos: many } }), "/api/activity": () => ({ json: { h: marks, w: marks } }) });
+  await page.waitForSelector("#results .video-wrap");
+  for (const [hash, selector] of [["#tube/history", ".hist-row"], ["#tube/later", "#atBody .card-more"], [`#tube/watch/${many[9999].id}`, ".watch-grid .yt-suggest"]]) {
+    const start = Date.now();
+    await page.evaluate((h) => { history.pushState(null, "", h); dispatchEvent(new PopStateEvent("popstate")); }, hash);
+    await page.waitForSelector(selector);
+    const ms = Date.now() - start;
+    t.diagnostic(`${hash.split("/")[1]}: ${ms} ms`);
+    assert.ok(ms < 3000, `${hash} took ${ms} ms`);
+  }
+});

@@ -3,6 +3,7 @@ import { closePlaylistModal, playlistOf, playlists, showPlaylistModal, syncPlayl
 import { formatUserDate, matchVideo, parseUserDate, titleDate } from "./dates.js";
 import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck, rankSuggestions } from "./videos.js";
 import { createDock, paintProgress, step } from "./player.js";
+import { videoIndex } from "./lookup.js";
 import { sync, syncDue, upgrade } from "./sync.js";
 import { onMark, syncActivity } from "./store.js";
 import { createSearch } from "./suggest.js";
@@ -38,11 +39,11 @@ export let channel = { title: "OnThisDay", avatar: "" };
 try { channel = { ...channel, ...JSON.parse(localStorage.getItem(CHAN_KEY) || "{}") }; } catch {}
 export let currentPlaylistIds = new Set(), currentArchiveIds = new Set();
 export const queue = (id = dockList) => playlistOf(id)?.videos || [];
+const lookup = videoIndex();
 export function findVideo(id) {
-  const own = videos.find((v) => v.id === id);
-  if (own) return own;
-  const other = playlists().flatMap((p) => p.videos).find((v) => v.id === id);
-  return other && { ...other, date: titleDate(other.title) };
+  const v = lookup(id, videos, saved?.playlists);
+  // Playlist-only videos have no date yet; the archive's own copies already do.
+  return v && (v.date === undefined ? { ...v, date: titleDate(v.title) } : v);
 }
 // 9 to 12: one player, with next and previous, autoplay and a miniplayer.
 export const AUTO_KEY = "onthisday.autoplay";

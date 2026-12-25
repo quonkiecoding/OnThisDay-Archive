@@ -111,7 +111,7 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 - [!] **63** Fill test gaps: two devices, two tabs, card menus, popups, Filter, theme, player errors. Run phone tests in WebKit too. — tests added and pass in Chromium; `npm run test:webkit` added but never run (browser download blocked).
 - [x] **64** A failed test blocks deploy. Set `"build": { "command": "npm test" }` in `wrangler.jsonc`, so it also applies to `npx wrangler deploy`. — done: dry run exits 0 with passing tests and non-zero with a failing one.
 - [x] **65** Move routing and playlists out of `app.js`, with no change in behavior. — done: `public/routes.js` and `public/playlists.js`; all tests pass.
-- [ ] **66** Look videos up through an ID index. Check speed with 10,000 videos.
+- [x] **66** Look videos up through an ID index. Check speed with 10,000 videos. — done: `public/lookup.js`; 10,000-video unit and browser speed tests pass. Watch later now uses it, which also fixes playlist-only videos (34).
 
 ## Phase 7: Features (only when everything above is done or `[!]`)
 
