@@ -692,3 +692,4 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
 /* Narrow phones: buttons wrap rather than squash, and history titles get more room */
 @media(max-width:700px){.yt-actions .yt-round{flex:1 0 auto}.hist-row .hist-thumb{flex-basis:128px}}
 #dock.mini .private-panel :is(a,button){padding:6px 10px}#dock.mini .private-panel b{font-size:12px}
+[data-theme=light] .tabbar button[aria-pressed=true]{background:none;color:var(--text)}

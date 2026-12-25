@@ -137,3 +137,24 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 
 ## Notes for the morning
 
+
+### Phase 2 run (25 Dec 2026)
+
+**Before merging:** the zip this run started from did not contain S1–S3 or 32–34, although they are ticked above (no Git history, no version check in the Worker, old "this browser" text). Phase 2 was built on the zip's code. Replay these commits onto the branch that has that work; expect conflicts in `app.js`, `player.js`, `worker.js`, `e2e/app.e2e.js` and `scripts/shots.mjs`.
+
+**Done:** M1, 50, 52, 51, 36, 53, 54 (51, 36 and 53 share one commit), plus a new `npm run shots`. None are `[!]`.
+
+**Choices made**
+- Desktop header is unchanged; phones and short touch screens use the one menu.
+- "Short touch screen" means a coarse pointer and at most 500px of height.
+- A successful "Try playing here" is remembered per device for all private videos, and forgotten after a failure.
+- Autoplay skips at most 5 broken videos in a row.
+- If sound is refused after a tap, a Short plays muted and says so.
+- The offline cache holds only `style.css` and `icon-192.png`; the offline page is inside `sw.js`.
+- Also fixed: the selected bottom tab was a black block in light theme.
+
+**Not verified**
+- WebKit could not be installed, so nothing ran in Safari's engine. Chromium was one build older than Playwright's own.
+- YouTube was faked in tests. On real phones check: tap-to-play and sound, swiping over a Short, error codes on deleted and embed-blocked videos, private videos in a queue (a player that shows its own message without reporting an error would still halt it), notch spacing, and the offline screen in the home screen app.
+
+**To decide:** 51 puts a transparent layer over the YouTube player. As I recall, YouTube's player rules forbid overlays on embeds, even invisible ones. Check this before relying on it.
