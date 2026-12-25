@@ -1,11 +1,12 @@
 // The You page, the calendar and the list of playlists.
 import { el } from "./dom.js";
-import { HISTORY_PATH, PLAY_PATH, SAVE_PATH, THUMB_UP } from "./icons.js";
+import { HISTORY_PATH, PLAY_PATH, SAVE_PATH, THUMB_UP, svgIcon } from "./icons.js";
 import { historyItems, laterIds, liked } from "./activity.js";
 import { atCard, atEmpty, shelfSection, thumbImg } from "./cards.js";
 import { MONTHS, findVideo, openDay, openPlaylist, playlists, showMonth, showPlaylistModal, state, thumbOf, tubeRoute, videos } from "./app.js";
 
 export function playlistCards() {
+  if (!playlists().length) return el("div", { className: "at-empty" }, svgIcon(PLAY_PATH, 48), el("p", { textContent: "No playlists yet. Add one below." }));
   return el("div", { className: "playlist-cards" }, ...playlists().map((p) => el("a", { href: `#playlist/${encodeURIComponent(p.id)}`,
     onclick: (e) => { e.preventDefault(); openPlaylist(p.id); } },
     el("span", { className: "at-thumb" }, p.videos[0] ? thumbImg(thumbOf(p.videos[0])) : null),

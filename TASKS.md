@@ -82,13 +82,13 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 
 Keep the YouTube-like identity and red accent. Polish what is there rather than redesigning it.
 
-- [ ] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary.
-- [ ] **D2** Cards and grids: consistent gaps and title, date and menu alignment. Add a fallback for missing thumbnails. Show each date once, in one readable format.
-- [ ] **D3** Phone watch page: compact Previous, Next and Autoplay controls, and action buttons in one tidy row that scrolls if needed (YouTube currently takes a whole row).
-- [ ] **D4** Calendar: smaller cells on wide screens, centered, a readable heat scale, a clear ring on today.
-- [ ] **D5** Empty, loading and error states: icon, one plain sentence and a next action, the same on every page. The You page is mostly bare headings when empty.
-- [ ] **D6** Visible focus, pressed feedback, short transitions that respect reduced motion, and 4.5:1 text contrast in both themes.
-- [ ] **D7** Run `npm run shots`, review every image, and fix what looks off. One pass only.
+- [x] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary.
+- [x] **D2** Cards and grids: consistent gaps and title, date and menu alignment. Add a fallback for missing thumbnails. Show each date once, in one readable format.
+- [x] **D3** Phone watch page: compact Previous, Next and Autoplay controls, and action buttons in one tidy row that scrolls if needed (YouTube currently takes a whole row).
+- [x] **D4** Calendar: smaller cells on wide screens, centered, a readable heat scale, a clear ring on today.
+- [x] **D5** Empty, loading and error states: icon, one plain sentence and a next action, the same on every page. The You page is mostly bare headings when empty.
+- [x] **D6** Visible focus, pressed feedback, short transitions that respect reduced motion, and 4.5:1 text contrast in both themes.
+- [x] **D7** Run `npm run shots`, review every image, and fix what looks off. One pass only.
 
 ## Phase 4: Removals, search and sync safety
 
@@ -158,3 +158,10 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 - YouTube was faked in tests. On real phones check: tap-to-play and sound, swiping over a Short, error codes on deleted and embed-blocked videos, private videos in a queue (a player that shows its own message without reporting an error would still halt it), notch spacing, and the offline screen in the home screen app.
 
 **To decide:** 51 puts a transparent layer over the YouTube player. As I recall, YouTube's player rules forbid overlays on embeds, even invisible ones. Check this before relying on it.
+
+### Phase 3 run (25 Dec 2026)
+
+**Done:** D1–D7. Uncommitted work found in the zip was committed first, on its own.
+**Limits:** D1 leaves very small and large sizes and many colors as literal values. D6 contrast was fixed by eye and known weak pairs, not measured on every element. D7 screenshots were reviewed as reduced contact sheets. Tests ran on an older Chromium build; no WebKit; YouTube is faked.
+**Still missing (not Phase 3):** 32 and 34 are ticked but their code is not here. The wording half of 33 was fixed by D5; README was not checked.
+**Check on a real phone:** the scrolling action row, pressed feedback and thumbnail fallback.

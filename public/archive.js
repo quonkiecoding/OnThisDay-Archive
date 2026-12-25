@@ -1,7 +1,8 @@
 import { formatUserDate, matchVideo, nearbyDays, onThisDay, titleDate } from "./dates.js";
 import { durationLabel, isLong, isShort } from "./videos.js";
 import { $, el } from "./dom.js";
-import { ago, groups, order, tiles } from "./cards.js";
+import { ago, atEmpty, groups, order, tiles } from "./cards.js";
+import { PLAY_PATH } from "./icons.js";
 import { playlistCards } from "./pages.js";
 import { mount } from "./batch.js";
 import { MONTHS, currentArchiveIds, dataVersion, loading, playlistBusy, playlistOf, playlists, saved, show, showPlaylistModal, state, status, today, videos } from "./app.js";
@@ -97,7 +98,9 @@ export function renderArchive() {
       : isShortView ? `No short videos under ${durationLabel(state.shortMax)}${scope === "day" ? " from this day in earlier years" : " in your archive"}.`
       : isLongView ? `No long format videos (${durationLabel(state.longMin)} and over)${scope === "day" ? " from this day in earlier years" : " in your archive"}.`
       : "No videos to show.";
-    out.append(el("p", { textContent: loading && !videos.length ? "Loading your videos…" : empty }));
+    out.append(loading && !videos.length
+      ? el("div", { className: "at-loader" }, el("span", { className: "yt-spinner" }), "Loading your videos…")
+      : atEmpty("Nothing to show", empty, PLAY_PATH));
   } else if (state.view === "undated")
     out.append(el("p", { textContent: "These titles have no single clear date, so they are not placed on any day." }), tiles(list));
   else if (state.view === "playlist")
