@@ -63,8 +63,8 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 
 ## Phase 1: Data and truth bugs
 
-- [x] **32** An open tab can undo another device's changes. Re-read the library before writing and when the tab returns. The Worker rejects a write based on an older version. — done: worker version checks (409) and client re-read/retry/merge on write and tab return.
-- [x] **33** `lists.js` says history and Watch later stay in this browser. Both empty-page messages must say they sync between devices. Fix the same claim in README "Local data". — done: both empty-state messages and README now state sync between devices; test added.
+- [ ] **32** An open tab can undo another device's changes. Re-read the library before writing and when the tab returns. The Worker rejects a write based on an older version. — not done: this code has no version check. An earlier tick was wrong.
+- [ ] **33** `lists.js` says history and Watch later stay in this browser. Both empty-page messages must say they sync between devices. Fix the same claim in README "Local data". — partly done: the page messages are fixed; README still says "stay in your browser" and there is no test.
 - [x] **34** Watch later misses videos that exist only in a playlist. Use `findVideo` in `lists.js`, as the You page does. — done: Watch later now resolves playlist-only videos with `findVideo`; browser test added.
 - [ ] **35** The limit notice is wrong: all playlists share 10,000 videos. Say so. Refuse a 51st playlist with a reason.
 
@@ -185,4 +185,4 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 **Added on request:** device tests at `/testlab.html` (Settings → Device tests) and `npm run report`.
 **Choices:** `wrangler dev` now runs `npm test` first too. The report holds no titles or video IDs (typed notes are kept as written). Watch later uses the new index, which also fixes 34.
 **Found, not changed:** an errored video is retried 4 times (about 10 s) before the panel and skip. Shorts are turned off in code, so the Shorts items under "For a human" are out of date.
-**Still missing:** 32 (ticked, but no version check in the code) and 35.
+**Still missing:** 32, part of 33 (both now unticked) and 35.
