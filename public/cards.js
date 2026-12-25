@@ -12,7 +12,7 @@ export function thumbImg(src, sizes = "(max-width: 700px) 100vw, 360px") {
   img.onerror = () => {
     if (img.srcset) { img.removeAttribute("srcset"); img.src = src; }
     else if (!img.src.endsWith("/default.jpg")) img.src = src.replace(/[a-z]*default\.jpg.*$/, "default.jpg");
-    else { img.onerror = null; img.parentElement?.classList.add("no-thumb"); img.remove(); }
+    else { img.onerror = null; img.parentElement?.classList.add("no-thumb"); img.style.visibility = "hidden"; }
   };
   if (src.endsWith("/mqdefault.jpg")) { img.sizes = sizes; img.srcset = `${src} 320w, ${src.replace("/mqdefault.", "/hqdefault.")} 480w`; }
   img.src = src;
