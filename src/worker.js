@@ -254,6 +254,12 @@ async function settings(req, url, env, jar) {
     connected: !!(await unseal(c, jar["__Host-yt"] || "")), redirect: `${url.origin}/auth/callback` });
 }
 
+// What a session cookie signs. Sessions from before the first "sign out all devices" stay valid until then.
+async function session(env, exp) {
+  const epoch = env.ACTIVITY ? (await store(env, "GET", null, "epoch")).epoch : 0;
+  return sign(env, `s:${exp}${epoch ? `:${epoch}` : ""}`);
+}
+
 async function handle(req, env) {
   const url = new URL(req.url), path = url.pathname, jar = cookies(req), now = Math.floor(Date.now() / 1000);
   if (["/icon.png", "/icon-192.png", "/icon-maskable-512.png", "/style.css"].includes(path)) return env.ASSETS.fetch(req);
@@ -266,13 +272,20 @@ async function handle(req, env) {
     const given = String((await req.formData()).get("password") || "");
     if (await sign(env, `pw:${given}`) !== await sign(env, `pw:${env.APP_PASSWORD}`)) return loginPage("Wrong password.", 401);
     const exp = now + 30 * DAY;
-    return redirect("/", cookie("session", `${exp}.${await sign(env, `s:${exp}`)}`, 30 * DAY));
+    return redirect("/", cookie("session", `${exp}.${await session(env, exp)}`, 30 * DAY));
   }
   const [exp, mac] = (jar["__Host-session"] || "").split(".");
-  if (!(Number(exp) > now && mac === await sign(env, `s:${exp}`)))
+  if (!(Number(exp) > now && mac === await session(env, exp)))
     return path.startsWith("/api/") ? json({ error: "locked" }, 401) : loginPage();
 
   if (path === "/logout") return redirect("/", cookie("session", "", 0));
+  // Ends the sessions on every device. The Google cookie is left alone, so YouTube stays connected.
+  if (path === "/logout-all" && req.method === "POST") {
+    if (req.headers.get("Origin") !== url.origin) return json({ error: "Blocked." }, 403);
+    if (!env.ACTIVITY) return json({ error: "Storage is not set up." }, 503);
+    await store(env, "POST", null, "epoch");
+    return redirect("/", cookie("session", "", 0));
+  }
   if (path === "/admin") return redirect("/settings");
   if (path === "/api/settings" || path === "/api/admin") return settings(req, url, env, jar);
   if (path === "/api/library") return library(req, url, env, jar);

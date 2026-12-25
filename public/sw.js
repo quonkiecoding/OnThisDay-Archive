@@ -16,7 +16,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
   // Lock and sign-out empty the cache, from any page.
-  if (url.pathname === "/logout" || url.pathname === "/auth/signout") e.waitUntil(caches.delete(CACHE));
+  if (url.pathname === "/logout" || url.pathname === "/logout-all" || url.pathname === "/auth/signout") e.waitUntil(caches.delete(CACHE));
   if (e.request.mode === "navigate")
     e.respondWith(fetch(e.request).catch(() => new Response(OFFLINE, { headers: { "Content-Type": "text/html;charset=utf-8" } })));
   else if (SHELL.includes(url.pathname))

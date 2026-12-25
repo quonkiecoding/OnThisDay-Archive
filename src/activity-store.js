@@ -10,6 +10,12 @@ export class ActivityStore {
   get(k) { const row = this.sql.exec("SELECT v FROM state WHERE k = ?", k).toArray()[0]; return row ? JSON.parse(row.v) : null; }
   set(k, v) { this.sql.exec("INSERT INTO state (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v", k, JSON.stringify(v)); }
   async fetch(req) {
+    // The session number: raising it ends every session. Read before anything that could fail.
+    if (new URL(req.url).pathname === "/epoch") {
+      let epoch = this.get("epoch") || 0;
+      if (req.method === "POST") this.set("epoch", ++epoch);
+      return Response.json({ epoch });
+    }
     // First use: copy what was saved in KV. The KV copy stays until sign-out. A failed read is tried again next time.
     if (!this.get("doc")) {
       const old = JSON.parse(await this.env.CONFIG.get("activity") || "null");
