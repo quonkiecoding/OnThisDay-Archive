@@ -693,3 +693,15 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
 @media(max-width:700px){.yt-actions .yt-round{flex:1 0 auto}.hist-row .hist-thumb{flex-basis:128px}}
 #dock.mini .private-panel :is(a,button){padding:var(--s1) var(--s2)}#dock.mini .private-panel b{font-size:var(--fs12)}
 [data-theme=light] .tabbar button[aria-pressed=true]{background:none;color:var(--text)}
+
+/* Phase 3: cards */
+.no-thumb::before{content:"No thumbnail";position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);font-size:var(--fs12)}
+.tiles,.at-grid{gap:var(--s6) var(--s4)}
+.title,.at-title{font-size:var(--fs15);line-height:1.4}
+.meta{margin-top:var(--s1)}
+.video-wrap .card-more,.at-wrap .card-more{top:auto;bottom:auto;margin-top:0}
+.video-wrap,.at-wrap{display:block}
+.video-wrap .card-more,.at-wrap .card-more{position:absolute;top:calc((100cqw) * .5625 + var(--s2))}
+.video-wrap,.at-wrap{container-type:inline-size}
+.list .video-wrap .card-more{top:0}
+.at-row .at-wrap{container-type:inline-size}

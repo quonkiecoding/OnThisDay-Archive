@@ -12,7 +12,7 @@ export function thumbImg(src, sizes = "(max-width: 700px) 100vw, 360px") {
   img.onerror = () => {
     if (img.srcset) { img.removeAttribute("srcset"); img.src = src; }
     else if (!img.src.endsWith("/default.jpg")) img.src = src.replace(/[a-z]*default\.jpg.*$/, "default.jpg");
-    else img.onerror = null;
+    else { img.onerror = null; img.parentElement?.classList.add("no-thumb"); img.remove(); }
   };
   if (src.endsWith("/mqdefault.jpg")) { img.sizes = sizes; img.srcset = `${src} 320w, ${src.replace("/mqdefault.", "/hqdefault.")} 480w`; }
   img.src = src;
@@ -51,7 +51,7 @@ export const card = (v, tag = "") => {
       el("b", { textContent: clock(v.length) }),
       tag && el("i", { className: "thumb-tag", textContent: tag })),
     el("span", { className: "title", textContent: v.title }),
-    el("span", { className: "meta" }, el("span", { textContent: v.date || "" }),
+    el("span", { className: "meta" }, el("span", { textContent: v.date ? fmtDate(v.date) : "No date" }),
       inPlaylist && tag !== "In archive" ? el("em", { className: "pill-tag", textContent: "In playlist" }) : null)), v, "video-wrap");
 };
 export const order = (a, b) => state.sort === "long" ? b.length - a.length
