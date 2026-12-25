@@ -46,7 +46,8 @@ export function renderCalendar(body) {
   const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, length = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const days = Array.from({ length }, (_, i) => {
     const date = iso(y, m, i + 1), n = counts.get(date) || 0;
-    return el("button", { type: "button", className: `heat-${n > 6 ? 3 : n > 2 ? 2 : n ? 1 : 0}`, disabled: !n,
+    const today = date === iso(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
+    return el("button", { type: "button", "aria-current": today ? "date" : "false", className: `heat-${n > 6 ? 3 : n > 2 ? 2 : n ? 1 : 0}`, disabled: !n,
       "aria-label": `${i + 1} ${MONTHS[m - 1]} ${y}: ${n} video${n === 1 ? "" : "s"}`, onclick: () => openDay(date) },
       el("b", { textContent: i + 1 }), n ? el("small", { textContent: n }) : null);
   });
