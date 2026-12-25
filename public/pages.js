@@ -1,0 +1,57 @@
+// The You page, the calendar and the list of playlists.
+import { el } from "./dom.js";
+import { HISTORY_PATH, PLAY_PATH, SAVE_PATH, THUMB_UP } from "./icons.js";
+import { historyItems, laterIds, liked } from "./activity.js";
+import { atCard, atEmpty, shelfSection, thumbImg } from "./cards.js";
+import { MONTHS, findVideo, openDay, openPlaylist, playlists, showMonth, showPlaylistModal, state, thumbOf, tubeRoute, videos } from "./app.js";
+
+export function playlistCards() {
+  return el("div", { className: "playlist-cards" }, ...playlists().map((p) => el("a", { href: `#playlist/${encodeURIComponent(p.id)}`,
+    onclick: (e) => { e.preventDefault(); openPlaylist(p.id); } },
+    el("span", { className: "at-thumb" }, p.videos[0] ? thumbImg(thumbOf(p.videos[0])) : null),
+    el("b", { textContent: p.title || "Playlist" }),
+    el("small", { textContent: `${p.videos.length} video${p.videos.length === 1 ? "" : "s"}` }))));
+}
+
+export function renderYou(body) {
+  body.replaceChildren(el("div", { className: "hist-head" }, el("h1", { textContent: "You" }),
+    el("div", { className: "you-links" },
+      el("button", { className: "pill", type: "button", textContent: "Calendar", onclick: () => tubeRoute("at-cal") }),
+      el("a", { className: "pill", href: "/settings", textContent: "Settings" }))));
+  const shelf = (title, icon, list, empty, onMore) => {
+    if (!list.length) return body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: title }), el("p", { className: "side-empty", textContent: empty })));
+    body.append(shelfSection({ title, icon, more: onMore && "View all", onMore, cards: list.slice(0, 30).map((v) => atCard(v)) }));
+  };
+  shelf("History", HISTORY_PATH, historyItems().map((x) => x.v), "Videos you watch show up here.", () => tubeRoute("at-history"));
+  shelf("Watch later", SAVE_PATH, laterIds().map(findVideo).filter(Boolean), "Press Save on a video or Short.", () => tubeRoute("at-later"));
+  shelf("Liked videos", THUMB_UP, [...liked].map(findVideo).filter(Boolean), "Videos you like show up here.");
+  body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: "Playlists" }), playlistCards(),
+    el("button", { className: "pill main add-playlist", type: "button", textContent: "Add a playlist", onclick: () => showPlaylistModal() })));
+}
+
+export function renderCalendar(body) {
+  const counts = new Map();
+  for (const v of videos) if (v.date) counts.set(v.date, (counts.get(v.date) || 0) + 1);
+  const dates = [...counts.keys()].sort();
+  if (!dates.length) return body.replaceChildren(atEmpty("No dated videos", "The calendar uses the dates in your video titles.", PLAY_PATH));
+  const month = state.calMonth || dates.at(-1).slice(0, 7);
+  const [y, m] = month.split("-").map(Number);
+  const iso = (year, mon, day = 1) => `${year}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const shift = (by) => { const d = new Date(Date.UTC(y, m - 1 + by, 1)); return iso(d.getUTCFullYear(), d.getUTCMonth() + 1).slice(0, 7); };
+  const step = (by, label, off) => el("button", { className: "pill", type: "button", textContent: label, disabled: off, onclick: () => showMonth(shift(by)) });
+  const months = [...new Set(dates.map((d) => d.slice(0, 7)))].reverse();
+  if (!months.includes(month)) months.unshift(month);
+  const jump = el("select", { "aria-label": "Month", onchange: (e) => showMonth(e.target.value) },
+    ...months.map((key) => new Option(`${MONTHS[+key.slice(5) - 1]} ${key.slice(0, 4)}`, key, false, key === month)));
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7, length = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const days = Array.from({ length }, (_, i) => {
+    const date = iso(y, m, i + 1), n = counts.get(date) || 0;
+    return el("button", { type: "button", className: `heat-${n > 6 ? 3 : n > 2 ? 2 : n ? 1 : 0}`, disabled: !n,
+      "aria-label": `${i + 1} ${MONTHS[m - 1]} ${y}: ${n} video${n === 1 ? "" : "s"}`, onclick: () => openDay(date) },
+      el("b", { textContent: i + 1 }), n ? el("small", { textContent: n }) : null);
+  });
+  body.replaceChildren(el("div", { className: "calendar" },
+    el("div", { className: "cal-head" }, step(-1, "Previous", month <= dates[0].slice(0, 7)), jump, step(1, "Next", month >= dates.at(-1).slice(0, 7))),
+    el("div", { className: "cal-grid" }, ..."Mon Tue Wed Thu Fri Sat Sun".split(" ").map((d) => el("span", { textContent: d })),
+      ...Array.from({ length: lead }, () => el("i")), ...days)));
+}

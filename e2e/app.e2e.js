@@ -1,0 +1,149 @@
+// Navigation, player and long-list checks in Chromium, with demo videos and no network.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ORIGIN = "http://onthisday.test";
+const videos = Array.from({ length: 400 }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`,
+  title: `${2015 + (i % 10)} ${String(1 + (i % 12)).padStart(2, "0")} 15 clip ${i}`, thumb: "", length: 400, short: i % 5 === 0 }));
+const library = { playlist: "UU", syncedAt: 9e12, fullAt: 9e12, videos, selectedPlaylist: null };
+let browser;
+before(async () => { browser = await chromium.launch(); });
+after(() => browser.close());
+
+async function open(t, hash = "", replies = {}, screen = { viewport: { width: 1280, height: 800 } }) {
+  const page = await browser.newPage(screen);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+  await page.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== ORIGIN) return route.abort();
+    const reply = { "/api/library": () => ({ json: library }), "/api/settings": () => ({ json: { connected: true } }),
+      "/api/channel": () => ({ json: null }), ...replies }[url.pathname];
+    if (reply) return route.fulfill(reply(route));
+    const path = fileURLToPath(new URL(`../public${url.pathname === "/" ? "/index.html" : url.pathname}`, import.meta.url));
+    return url.pathname.startsWith("/api/") || !existsSync(path) ? route.fulfill({ status: 404, json: { error: "Not found" } }) : route.fulfill({ path });
+  });
+  await page.goto(`${ORIGIN}/${hash}`);
+  return page;
+}
+const rows = (page) => page.locator("#results .video-wrap").count();
+
+test("long lists load in batches and Back restores the place", async (t) => {
+  const page = await open(t, "#all");
+  await page.waitForSelector(".video-wrap");
+  assert.ok(await rows(page) < 400);
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 20000); await page.waitForTimeout(250); }
+  const loaded = await rows(page), y = await page.evaluate(() => scrollY);
+  assert.ok(loaded > 60);
+  await page.click('.side [data-at="history"]');
+  await page.goBack();
+  await page.waitForTimeout(300);
+  assert.ok(await rows(page) >= loaded);
+  assert.ok(Math.abs(await page.evaluate(() => scrollY) - y) < 100);
+});
+
+test("watch page, miniplayer, search, Shorts and Home all open", async (t) => {
+  const page = await open(t, "#all");
+  await page.locator("#results .video").first().click();
+  await page.waitForSelector(".watch-grid .yt-suggest");
+  assert.match(page.url(), /#tube\/watch\//);
+  await page.goBack();
+  await page.waitForSelector("#dock.mini");
+  await page.fill("#search", "clip 7");
+  await page.waitForSelector("#results .video-wrap");
+  await page.click('.side [data-at="shorts"]');
+  await page.waitForSelector(".short-slide");
+  assert.ok(await page.locator(".short-slide").count() < 80);
+  await page.click('.side [data-at="home"]');
+  await page.waitForSelector(".at-wrap");
+});
+
+test("a failed sync offers Retry, even for a reply that is not JSON", async (t) => {
+  let fail = true;
+  const page = await open(t, "#all", { "/api/library": () => fail ? { status: 502, body: "<html>bad gateway</html>" } : { json: library } });
+  await page.waitForSelector("#notice-sync button");
+  fail = false;
+  await page.click("#notice-sync button");
+  await page.waitForSelector(".video-wrap");
+  assert.equal(await page.locator("#notice-sync").count(), 0);
+});
+
+test("a cut library says what was left out", async (t) => {
+  const page = await open(t, "#all", { "/api/library": () => ({ json: { ...library, cut: { videos: 12, playlist: 0, examples: ["Left out one"] } } }) });
+  await page.waitForSelector("#notice-limit");
+  assert.match(await page.textContent("#notice-limit"), /12 videos.*Left out one/s);
+});
+
+const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+const lists = [{ id: "PLaaaaaaaaaa", title: "First list", syncedAt: 1, videos: videos.slice(1, 4) },
+  { id: "PLbbbbbbbbbb", title: "Second list", syncedAt: 1, videos: videos.slice(6, 8) }];
+const secret = videos.map((v, i) => i === 0 || i === 1 ? { ...v, private: true } : v);
+const mine = { "/api/library": () => ({ json: { ...library, videos: secret, playlists: lists } }),
+  "/api/activity": () => ({ json: { w: { [videos[2].id]: [5, 1] } } }) };
+
+test("phone: Shorts buttons sit below the video, and a private Short offers YouTube", async (t) => {
+  const page = await open(t, `#tube/shorts/${videos[0].id}`, mine, phone);
+  await page.waitForSelector(".short-slide.active .private-panel a");
+  const video = await page.locator(".short-slide.active .short-player").boundingBox();
+  const buttons = await page.locator(".short-slide.active .short-actions").boundingBox();
+  assert.ok(buttons.y >= video.y + video.height && buttons.y + buttons.height <= 844 - 62);
+  await page.screenshot({ path: "/tmp/shorts.png" });
+});
+
+test("phone: private video, labelled buttons, thumbnails with height, and the You page", async (t) => {
+  const page = await open(t, `#tube/watch/${videos[1].id}`, mine, phone);
+  await page.waitForSelector("#dock .private-panel");
+  assert.ok(await page.locator(".yt-actions .lbl").first().isVisible());
+  await page.screenshot({ path: "/tmp/watch.png" });
+  await page.click("#youTab");
+  await page.waitForSelector(".playlist-cards a");
+  assert.equal(await page.locator(".playlist-cards a").count(), 2);
+  await page.waitForFunction(() => document.querySelector("#atBody").textContent.includes("Liked videos"));
+  assert.ok((await page.locator(".at-thumb img").first().boundingBox()).height > 50);
+  await page.screenshot({ path: "/tmp/you.png" });
+});
+
+test("year and month chips survive Back, and the calendar opens a day", async (t) => {
+  const page = await open(t, "#tube", mine);
+  await page.click('.period-chips button:text-is("2021")');
+  await page.click('.period-chips button:text-is("May")');
+  assert.match(page.url(), /#tube\/y\/2021\/05$/);
+  await page.locator(".at-card").first().click();
+  await page.goBack();
+  await page.waitForSelector('.period-chips button[aria-pressed="true"]:text-is("May")');
+  await page.click('.side [data-at="calendar"]');
+  await page.click(".cal-grid button:not([disabled])");
+  assert.match(page.url(), /#date\/\d{4}-\d{2}-15$/);
+});
+
+test("search suggestions work by keyboard, and playlists open and remove one by one", async (t) => {
+  let saved = { ...library, playlists: lists };
+  const page = await open(t, "#all", { "/api/library": (route) => {
+    if (route.request().method() === "PUT") { saved = route.request().postDataJSON(); return { json: { ok: true } }; }
+    return { json: saved };
+  } });
+  await page.waitForSelector(".video-wrap");
+  await page.keyboard.press("/");
+  await page.keyboard.type("clip 123");
+  await page.waitForSelector("#suggest li");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".watch-grid");
+  await page.click("#search");
+  await page.fill("#search", "");
+  await page.waitForSelector('#suggest li:has-text("clip 123")');
+  await page.keyboard.press("Escape");
+  await page.locator("#search").blur();
+  await page.click("#menu");
+  await page.click('.side [data-view="playlist"]');
+  await page.click('.playlist-cards a:has-text("Second list")');
+  await page.waitForSelector("#results .video-wrap");
+  assert.equal(await rows(page), 2);
+  await page.click("#playlistRemove");
+  await page.waitForSelector(".playlist-cards a");
+  assert.deepEqual(saved.playlists.map((p) => p.title), ["First list"]);
+});

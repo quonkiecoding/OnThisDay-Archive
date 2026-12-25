@@ -1,0 +1,12 @@
+{
+  "name": "onthisday-archived",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  // Keep variables you type into the Cloudflare dashboard when it redeploys.
+  "keep_vars": true,
+  // Every request goes through the Worker first, so the password covers all files.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  // Created automatically on first deploy. Holds the encrypted Google keys.
+  "kv_namespaces": [{ "binding": "CONFIG" }],
+  "ratelimits": [{ "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}

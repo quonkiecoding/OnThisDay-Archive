@@ -1,0 +1,139 @@
+# OnThisDay: overnight tasks (from handoff v9)
+
+Work from top to bottom. Nobody is awake to answer questions.
+
+## How to work
+
+1. Read this whole file first. Then take the first `[ ]` task.
+2. One task at a time. For a bug, write a test that fails, then fix it.
+3. After each task run `npm test` and `npm run test:browser`. Both must pass.
+4. For anything visible, take screenshots (see **Visual checks**) and look at them before ticking.
+5. Commit after each task: `32: re-read library before writing`. Then change `[ ]` to `[x]`.
+6. Stuck after 3 real attempts? Undo only that task's changes, mark it `[!]`, write why under **Notes for the morning**, and go on.
+7. If a choice is unclear, take the smallest reversible option and note it.
+
+**Never:** push, deploy, run `wrangler login`, touch real Google or Cloudflare accounts, delete or skip a test to make it pass, or change anything outside this folder.
+
+## Project guide (from CLAUDE.md)
+
+Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
+
+| Path | What it holds |
+|---|---|
+| `src/worker.js` | Password gate, OAuth, YouTube reads |
+| `public/app.js` | State, routing, loading |
+| `public/sync.js` | Sync logic |
+| `public/merge.js`, `store.js` | Merging and storing activity |
+| `public/watch.js`, `shorts.js`, `lists.js`, `archive.js`, `cards.js` | Views |
+| `public/pages.js` | You, calendar, playlists |
+| `public/player.js` | The single player and miniplayer |
+| `public/suggest.js` | Search suggestions |
+| `public/style.css` | All styles |
+| `test/`, `e2e/` | `npm test`, `npm run test:browser` (Chromium, demo data) |
+
+The video list (`library`) and history, likes, Watch later and positions (`activity`) are saved in KV.
+
+### Rules that must never break
+
+- Only the `youtube.readonly` scope. Never add a YouTube write call. No comments, subscribing or real likes.
+- Dates come from titles only (`public/dates.js`, mirrors `extract_title_date` and `on_this_day`). Never guess one.
+- Never log or commit secrets or tokens. No tokens in the library or activity.
+- Every route except the icon, CSS and fonts needs the password.
+- Keep `Referrer-Policy: strict-origin-when-cross-origin`, or the player fails with error 153.
+- Never move the player's iframe in the page. That restarts the video.
+- No new runtime dependencies, frameworks or build step. Plain JS modules and CSS.
+
+## Visual checks
+
+Sizes: **360×740**, **390×844**, **844×390** (touch on for these three) and **1280×800**. Check **dark and light**.
+
+A screen passes when:
+- nothing is cut off, overlapping or scrolling sideways;
+- all text is readable against its background;
+- touch targets are at least 44×44px;
+- content clears the notch and the bottom bar (`env(safe-area-inset-*)`).
+
+Blocked YouTube frames show as blank white boxes in tests. That is expected. Save screenshots in `shots/`.
+
+## Phase 0: Setup
+
+- [x] **S1** If there is no Git repo, run `git init`. Add `shots/` to `.gitignore`, commit everything as a baseline, and work on branch `overnight`. — done: baseline commit `e852564` on branch `overnight`; `shots/` ignored.
+- [x] **S2** `npm install`, `npx playwright install chromium webkit`, run both test commands. Expected baseline: 24 unit and 8 browser tests pass. If not, stop and write why. — done: baseline matched (24 unit, 8 browser); lockfile committed in `02aa0ae`.
+- [x] **S3** Add `npm run shots`: a script that screenshots Home, OnThisDay, All videos, Watch, Shorts, You, Calendar, Playlists, History and Watch later at every size and theme, with demo data. Include empty states and long titles. — done: `scripts/shots.mjs` generates 160 shots across 10 screens, sizes/themes, demo/empty and long titles.
+
+## Phase 1: Data and truth bugs
+
+- [x] **32** An open tab can undo another device's changes. Re-read the library before writing and when the tab returns. The Worker rejects a write based on an older version. — done: worker version checks (409) and client re-read/retry/merge on write and tab return.
+- [x] **33** `lists.js` says history and Watch later stay in this browser. Both empty-page messages must say they sync between devices. Fix the same claim in README "Local data". — done: both empty-state messages and README now state sync between devices; test added.
+- [x] **34** Watch later misses videos that exist only in a playlist. Use `findVideo` in `lists.js`, as the You page does. — done: Watch later now resolves playlist-only videos with `findVideo`; browser test added.
+- [ ] **35** The limit notice is wrong: all playlists share 10,000 videos. Say so. Refuse a 51st playlist with a reason.
+
+## Phase 2: Phone experience (top priority)
+
+- [ ] **M1** Light theme: duration badges are solid black boxes, because `.thumb b` inherits dark text on a dark background. Give every duration badge white text (`.thumb b`, `.yt-s-thumb b`, `.hist-thumb b`).
+- [ ] **50** The search box is cut off at 360–390px. Search opens to full width. Theme, Sync, Settings and Lock go in a menu that is always available, signed in or not.
+- [ ] **52** At 844×390 the app shows the desktop sidebar, the player and Shorts overflow, and calendar days are huge. Use a touch layout for short, coarse-pointer screens: bottom or slim rail navigation, player fitted to the height, Shorts controls all visible.
+- [ ] **51** Shorts can take two taps to play, and with controls on, swiping stops working. Add the app's own play and mute buttons, keep touches on a layer above the iframe, and make swiping always work. Where autoplay with sound is blocked, show a clear tap-to-play state.
+- [ ] **36** No player error handler. On deleted or embed-blocked videos show "Open in YouTube" and "Next", and let autoplay skip them. A private video on a phone must not halt the queue.
+- [ ] **53** Remember a successful "Try playing here". Offer the YouTube link wherever playback fails, on desktop too.
+- [ ] **54** Add an offline screen through a service worker, plus 192px and maskable icons (only these icon files may be public). Cache the static shell only, never `/api/*`. Clear the cache on Lock and sign-out.
+
+## Phase 3: Make it look great
+
+Keep the YouTube-like identity and red accent. Polish what is there rather than redesigning it.
+
+- [ ] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary.
+- [ ] **D2** Cards and grids: consistent gaps and title, date and menu alignment. Add a fallback for missing thumbnails. Show each date once, in one readable format.
+- [ ] **D3** Phone watch page: compact Previous, Next and Autoplay controls, and action buttons in one tidy row that scrolls if needed (YouTube currently takes a whole row).
+- [ ] **D4** Calendar: smaller cells on wide screens, centered, a readable heat scale, a clear ring on today.
+- [ ] **D5** Empty, loading and error states: icon, one plain sentence and a next action, the same on every page. The You page is mostly bare headings when empty.
+- [ ] **D6** Visible focus, pressed feedback, short transitions that respect reduced motion, and 4.5:1 text contrast in both themes.
+- [ ] **D7** Run `npm run shots`, review every image, and fix what looks off. One pass only.
+
+## Phase 4: Removals, search and sync safety
+
+- [ ] **37** "Clear all watch history" and removing a playlist: offer Undo for a few seconds.
+- [ ] **38** Search suggestions show the newest and closest matches first.
+- [ ] **45** Close writes can lose activity in KV. Move activity into a SQLite-backed Durable Object, migrating existing KV data without loss. Test the migration.
+- [ ] **46** Two tabs can overwrite each other's unsent changes. Merge them, with a test.
+- [ ] **47** The You page shows the last successful sync and any error.
+- [ ] **48** Sign-out deletion records a time. The Worker refuses older changes afterwards.
+- [ ] **49** Settings can export and import playlists and activity as a file, without tokens. Validate imports.
+
+## Phase 5: Security
+
+- [ ] **60** "Sign out all devices" ends every session and keeps the Google connection.
+- [ ] **61** Add `base-uri`, `form-action` and HSTS. Sign-in must still work.
+- [ ] **62** Lock uses a same-origin POST.
+
+## Phase 6: Upkeep
+
+- [ ] **63** Fill test gaps: two devices, two tabs, card menus, popups, Filter, theme, player errors. Run phone tests in WebKit too.
+- [ ] **64** A failed test blocks deploy. Set `"build": { "command": "npm test" }` in `wrangler.jsonc`, so it also applies to `npx wrangler deploy`.
+- [ ] **65** Move routing and playlists out of `app.js`, with no change in behavior.
+- [ ] **66** Look videos up through an ID index. Check speed with 10,000 videos.
+
+## Phase 7: Features (only when everything above is done or `[!]`)
+
+- [ ] **56** A full Liked videos page.
+- [ ] **59** Shuffle for playlists and On this day.
+- [ ] **58** Filter search by year and tolerate small typos.
+- [ ] **57** Calendar year view as a heatmap, with today marked.
+- [ ] **55** Pick playlists from your channel, read-only, with an Add button.
+
+## Last
+
+- [ ] **67** Update README, screenshots and `CLAUDE.md` to match the app. Remove unused styles.
+- [ ] **Report** Under **Notes for the morning**, list what was done, what is `[!]`, choices made and what needs a real device.
+
+## For a human, not the agent (handoff 39–44)
+
+- 39: Player and Shorts on iPhone Safari, Android Chrome, the home screen app and in-app browsers.
+- 40: No blank thumbnails on those phones.
+- 41: Private videos after Sync now. Note whether "Try playing here" works.
+- 42: Private uploads under 3 minutes land in the right place.
+- 43: History, likes, Watch later and positions match on two devices.
+- 44: Google stays connected after more than a week.
+
+## Notes for the morning
+

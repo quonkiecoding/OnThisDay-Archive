@@ -1,0 +1,7 @@
+{
+  "name": "onthisday-archived",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy", "test": "node --test", "test:browser": "node --test e2e/app.e2e.js" },
+  "devDependencies": { "playwright": "^1.63.0", "wrangler": "^4.45.0" }
+}

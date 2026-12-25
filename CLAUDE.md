@@ -1,0 +1,10 @@
+# onthisday-archived
+Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
+- `src/worker.js`: password gate, OAuth, YouTube reads. `public/`: the page. `test/`: `npm test`.
+- `public/sync.js`: sync logic. The video list (`library`) and history, likes, Watch later and positions (`activity`, merged by `merge.js`) are saved in KV; no tokens go in them.
+- Keep `Referrer-Policy: strict-origin-when-cross-origin`, or YouTube's player fails with error 153.
+- Read-only: only the `youtube.readonly` scope. Never add a write call.
+- Dates come from titles only (`public/dates.js`, mirrors `extract_title_date` and `on_this_day`). Never guess.
+- Never log or commit secrets or tokens. Every route except the icon, CSS and fonts needs the password.
+- `public/app.js` holds state, routing and loading; views are in `watch.js`, `shorts.js`, `lists.js`, `archive.js`, `cards.js`, `pages.js` (You, calendar, playlists). `suggest.js` is search suggestions.
+- `npm run test:browser` runs `e2e/` in Chromium with demo data (first time: `npx playwright install chromium`).
