@@ -725,3 +725,12 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
 .at-shelf .at-empty{padding:var(--s4)}.at-shelf .at-empty h2{font-size:var(--fs16)}
 .at-empty .pill{display:inline-flex;align-items:center;min-height:44px}
 .at-empty svg{color:var(--soft)}
+
+/* Phase 3: feedback and contrast */
+a,button,summary,select{transition:background-color .15s,color .15s,filter .15s,transform .12s}
+:is(button,.pill,summary,.tiles a,.at-card,.yt-suggest):active{filter:brightness(.85)}
+.search input::placeholder,.login-field input::placeholder,.login-foot{color:#949494}
+[data-theme=light] .search input::placeholder{color:var(--soft)}
+[data-theme=light] .pill-tag{color:#0b6b30}
+.avatar,.at-avatar{text-shadow:0 1px 3px #000c}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
