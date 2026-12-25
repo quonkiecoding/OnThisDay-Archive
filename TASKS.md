@@ -86,10 +86,10 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 
 ## Phase 1: Data and truth bugs
 
-- [ ] **32** An open tab can undo another device's changes. Re-read the library before writing and when the tab returns. The Worker rejects a write based on an older version. — not done: this code has no version check. An earlier tick was wrong.
-- [ ] **33** `lists.js` says history and Watch later stay in this browser. Both empty-page messages must say they sync between devices. Fix the same claim in README "Local data". — partly done: the page messages are fixed; README still says "stay in your browser" and there is no test.
+- [x] **32** An open tab can undo another device's changes. Re-read the library before writing and when the tab returns. The Worker rejects a write based on an older version. — done: the list has a version; the Worker refuses an old one with 409; the page merges, retries and re-reads when the tab returns. The list now lives in the Durable Object. Two-client tests in `test/library.test.js` and `e2e/`.
+- [x] **33** `lists.js` says history and Watch later stay in this browser. Both empty-page messages must say they sync between devices. Fix the same claim in README "Local data". — done: README fixed; browser test checks both empty-page messages.
 - [x] **34** Watch later misses videos that exist only in a playlist. Use `findVideo` in `lists.js`, as the You page does. — done: Watch later now resolves playlist-only videos with `findVideo`; browser test added.
-- [ ] **35** The limit notice is wrong: all playlists share 10,000 videos. Say so. Refuse a 51st playlist with a reason.
+- [x] **35** The limit notice is wrong: all playlists share 10,000 videos. Say so. Refuse a 51st playlist with a reason. — done: the notice says all playlists share 10,000; a 51st playlist is refused with a reason by the page and by the Worker.
 
 ## Phase 2: Phone experience (top priority)
 

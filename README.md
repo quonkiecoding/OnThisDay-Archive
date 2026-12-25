@@ -146,7 +146,8 @@ The **ArchiveTube Shorts** feed is different: it holds only videos that YouTube 
 - **Password:** every page and API route requires it. Only the icon and stylesheet are public. Login attempts are rate limited.
 - **Secrets:** Google keys are stored encrypted in Cloudflare KV. The sign-in token stays in an encrypted, HTTP-only cookie on each device.
 - **Saved data:** titles, video IDs, thumbnail links, lengths and playlist details are stored in your own KV namespace.
-- **Local data:** ArchiveTube watch history, playback positions, likes and Watch later stay in your browser. A copy of the video list is kept in the open tab so reloads are instant; **Lock** and **Sign out** clear it. Descriptions and view counts are read when you open a video and are not saved.
+- **Synced activity:** watch history, playback positions, likes and Watch later are saved in your own Cloudflare account and shared between your devices. Each browser keeps a local copy, so changes made offline are sent later.
+- **Local data:** a copy of the video list is kept in the open tab so reloads are instant; **Lock** and **Sign out** clear it. Descriptions and view counts are read when you open a video and are not saved.
 - **Third parties:** your browser loads fonts from Google, and thumbnails, the player and its script (`youtube.com/iframe_api`) from YouTube.
 
 > [!WARNING]
