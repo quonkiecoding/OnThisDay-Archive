@@ -705,3 +705,12 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
 .video-wrap,.at-wrap{container-type:inline-size}
 .list .video-wrap .card-more{top:0}
 .at-row .at-wrap{container-type:inline-size}
+
+/* Phase 3: phone watch page */
+@media(max-width:700px){
+  .yt-controls{flex-wrap:nowrap}
+  .yt-controls button{flex:0 0 auto;min-height:44px}
+  .yt-controls label{flex:0 0 auto;margin-left:auto}
+  .yt-actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .yt-actions>*,.yt-actions .yt-round{flex:0 0 auto}
+}
