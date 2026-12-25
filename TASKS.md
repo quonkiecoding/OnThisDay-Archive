@@ -2,6 +2,29 @@
 
 Work from top to bottom. Nobody is awake to answer questions.
 
+## Redo list (checked 25 Dec 2026)
+
+**Read this first.** Ticks were checked against the code, the tests (43 unit, 40 browser, Chromium) and screenshot checks (no sideways scrolling or touch targets under 44px). `[ ]` = not done or partly done. `[!]` = cannot be called done here.
+
+| Task | What is missing | What to do |
+|---|---|---|
+| **32** | All of it. An open tab can overwrite another device's newer video list. Do this first. | Test with two clients, then add a version to the library: the Worker refuses an old one with 409; the page re-reads, merges, retries, and re-reads when the tab returns. |
+| **33** | README "Local data" still says history, likes and Watch later stay in your browser. No test. | Fix the README and add a test for both empty-page messages. |
+| **35** | The notice says 10,000 "per list". A 51st playlist is dropped silently. | Say all playlists share 10,000. Refuse the 51st with a reason, including from "Pick from your channel". |
+| **51** `[!]` | Shorts are turned off, so its controls are not in the app. | A human decides: restore or remove. |
+| **63** `[!]` | Phone tests have never run in WebKit. | `npx playwright install webkit && npm run test:webkit` |
+| **D1** | Many colors are still literal values. | Move them into variables and compare screenshots. |
+| **67** | README does not describe device tests or Phase 7, and still describes a Shorts feed. Unused styles remain. | Update README, screenshots and `CLAUDE.md`; remove unused CSS. |
+
+**Ticked, but only partly checked**
+- **D2, D7:** how cards look was judged by eye in an earlier run; there is no test for "each date once".
+- **49:** export and import of activity is tested in the browser; importing playlists is not.
+- **55, and every player task (36, 53, 59):** tested with a fake YouTube only.
+- **S2:** WebKit is not installed in this environment.
+- **39–44:** need real devices. Use `/testlab.html`.
+
+Phase 7 was done on request while 32, 33 and 35 were still open, although its rule says to wait.
+
 ## How to work
 
 1. Read this whole file first. Then take the first `[ ]` task.
@@ -73,7 +96,7 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 - [x] **M1** Light theme: duration badges are solid black boxes, because `.thumb b` inherits dark text on a dark background. Give every duration badge white text (`.thumb b`, `.yt-s-thumb b`, `.hist-thumb b`).
 - [x] **50** The search box is cut off at 360–390px. Search opens to full width. Theme, Sync, Settings and Lock go in a menu that is always available, signed in or not.
 - [x] **52** At 844×390 the app shows the desktop sidebar, the player and Shorts overflow, and calendar days are huge. Use a touch layout for short, coarse-pointer screens: bottom or slim rail navigation, player fitted to the height, Shorts controls all visible.
-- [x] **51** Shorts can take two taps to play, and with controls on, swiping stops working. Add the app's own play and mute buttons, keep touches on a layer above the iframe, and make swiping always work. Where autoplay with sound is blocked, show a clear tap-to-play state.
+- [!] **51** Shorts can take two taps to play, and with controls on, swiping stops working. Add the app's own play and mute buttons, keep touches on a layer above the iframe, and make swiping always work. Where autoplay with sound is blocked, show a clear tap-to-play state. — not in the app: the play and mute buttons and swipe layer were built for Shorts, and Shorts are turned off in `public/videos.js`. Decide: bring Shorts back, or delete the code and drop this task.
 - [x] **36** No player error handler. On deleted or embed-blocked videos show "Open in YouTube" and "Next", and let autoplay skip them. A private video on a phone must not halt the queue.
 - [x] **53** Remember a successful "Try playing here". Offer the YouTube link wherever playback fails, on desktop too.
 - [x] **54** Add an offline screen through a service worker, plus 192px and maskable icons (only these icon files may be public). Cache the static shell only, never `/api/*`. Clear the cache on Lock and sign-out.
@@ -82,17 +105,17 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 
 Keep the YouTube-like identity and red accent. Polish what is there rather than redesigning it.
 
-- [x] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary.
+- [ ] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary. — partly done: spacing, radius and main colors are variables, but 210 literal hex colors remain outside variable definitions.
 - [x] **D2** Cards and grids: consistent gaps and title, date and menu alignment. Add a fallback for missing thumbnails. Show each date once, in one readable format.
 - [x] **D3** Phone watch page: compact Previous, Next and Autoplay controls, and action buttons in one tidy row that scrolls if needed (YouTube currently takes a whole row).
 - [x] **D4** Calendar: smaller cells on wide screens, centered, a readable heat scale, a clear ring on today.
 - [x] **D5** Empty, loading and error states: icon, one plain sentence and a next action, the same on every page. The You page is mostly bare headings when empty.
-- [x] **D6** Visible focus, pressed feedback, short transitions that respect reduced motion, and 4.5:1 text contrast in both themes.
+- [x] **D6** Visible focus, pressed feedback, short transitions that respect reduced motion, and 4.5:1 text contrast in both themes. — done: text contrast measured on 25 Dec, none under 4.5:1 on the main screens. Focus, press feedback and motion were not re-checked.
 - [x] **D7** Run `npm run shots`, review every image, and fix what looks off. One pass only.
 
 ## Phase 4: Removals, search and sync safety
 
-- [x] **37** "Clear all watch history" and removing a playlist: offer Undo for a few seconds.
+- [x] **37** "Clear all watch history" and removing a playlist: offer Undo for a few seconds. — done: Undo for clearing history and removing a playlist, both tested.
 - [x] **38** Search suggestions show the newest and closest matches first.
 - [x] **45** Close writes can lose activity in KV. Move activity into a SQLite-backed Durable Object, migrating existing KV data without loss. Test the migration.
 - [x] **46** Two tabs can overwrite each other's unsent changes. Merge them, with a test.
@@ -124,7 +147,7 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 ## Last
 
 - [ ] **67** Update README, screenshots and `CLAUDE.md` to match the app. Remove unused styles.
-- [ ] **Report** Under **Notes for the morning**, list what was done, what is `[!]`, choices made and what needs a real device.
+- [x] **Report** Under **Notes for the morning**, list what was done, what is `[!]`, choices made and what needs a real device. — done: see the Redo list and the notes below.
 
 ## For a human, not the agent (handoff 39–44)
 
@@ -186,3 +209,10 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 **Choices:** `wrangler dev` now runs `npm test` first too. The report holds no titles or video IDs (typed notes are kept as written). Watch later uses the new index, which also fixes 34.
 **Found, not changed:** an errored video is retried 4 times (about 10 s) before the panel and skip. Shorts are turned off in code, so the Shorts items under "For a human" are out of date.
 **Still missing:** 32, part of 33 (both now unticked) and 35.
+
+### Phase 7 run and audit (25 Dec 2026)
+
+**Done:** 56, 59, 58, 57, 55.
+**Choices:** a shuffled order lasts for the tab. Close search matches show only when nothing matches exactly (words of 4+ letters, no numbers). The year view rings today's day and month in any year.
+**Needs a real account or device:** listing your own playlists (55), year view and shuffle on a phone.
+**Not done:** see the Redo list at the top.
