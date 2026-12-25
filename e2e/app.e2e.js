@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { FAKE_YT } from "./fake-yt.js";
 
 const ORIGIN = "http://onthisday.test";
 const videos = Array.from({ length: 400 }, (_, i) => ({ id: `vid${String(i).padStart(8, "0")}`,
@@ -18,6 +19,7 @@ async function open(t, hash = "", replies = {}, screen = { viewport: { width: 12
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   t.after(async () => { await page.close(); assert.deepEqual(errors, []); });
+  if (screen.init) await page.addInitScript(screen.init);
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (screen.fakeYT && url.href === "https://www.youtube.com/iframe_api") return route.fulfill({ contentType: "text/javascript", body: FAKE_YT });
@@ -222,3 +224,70 @@ for (const [name, screen] of [["portrait", { viewport: { width: 360, height: 740
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash);
     }
   });
+
+const vid = (i) => videos[i].id;
+const fake = (screen, init = "") => ({ ...screen, fakeYT: true, init });
+const last = (page) => page.evaluate(() => { const p = window.__yt.at(-1); return { id: p.id, state: p.state, muted: p.muted }; });
+const playing = (page, id) => page.waitForFunction((want) => window.__yt?.some((p) => (!want || p.id === want) && p.state === 1 && p.frame.isConnected), id);
+const queueOf = (ids, all = videos) => ({ "/api/library": () => ({ json: { ...library, videos: all, playlists: [{ id: "PLqqqqqqqqqq", title: "Queue", syncedAt: 1, videos: ids.map((i) => all[i]) }] } }) });
+
+test("phone Shorts: one tap pauses, own play and sound buttons, and swiping works over the video", async (t) => {
+  const page = await open(t, `#tube/shorts/${vid(5)}`, {}, fake(phone));
+  await playing(page);
+  const stage = await page.locator(".short-slide.active .short-player").boundingBox();
+  const x = stage.x + stage.width / 2, y = stage.y + stage.height / 2;
+  assert.equal(await page.evaluate(([x, y]) => document.elementFromPoint(x, y).closest(".short-touch") !== null, [x, y]), true);
+  await page.touchscreen.tap(x, y);
+  assert.equal((await last(page)).state, 2);
+  await page.click(".short-slide.active .short-play");
+  assert.equal((await last(page)).state, 1);
+  await page.click(".short-slide.active .short-sound");
+  assert.equal((await last(page)).muted, true);
+  const before = page.url();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, at) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
+  await touch("touchStart", y + 180);
+  for (let i = 1; i <= 10; i++) { await touch("touchMove", y + 180 - i * 45); await page.waitForTimeout(16); }
+  await touch("touchEnd");
+  await page.waitForFunction((url) => location.href !== url, before);
+});
+
+test("phone Shorts: blocked autoplay says Tap to play, and a tap starts it", async (t) => {
+  const page = await open(t, `#tube/shorts/${vid(5)}`, {}, fake(phone, "window.__noSound = true"));
+  await page.getByText("Tap to play").waitFor();
+  await page.locator(".short-slide.active .short-touch").tap();
+  await playing(page);
+  assert.equal((await last(page)).muted, true);
+});
+
+test("a video that cannot play offers YouTube and Next, on the watch page and in Shorts", async (t) => {
+  const page = await open(t, `#tube/watch/${vid(1)}/list/PLqqqqqqqqqq`, queueOf([1, 2]), fake({ viewport: { width: 1280, height: 800 } }, `window.__errors = { ${vid(1)}: 150, ${vid(5)}: 100 }`));
+  await page.waitForSelector("#dock .private-panel a");
+  await page.click('#dock .private-panel button:text-is("Next")');
+  await playing(page, vid(2));
+  assert.equal(await page.locator("#dock .private-panel").count(), 0);
+  await page.goto(`${ORIGIN}/#tube/shorts/${vid(5)}`);
+  await page.waitForSelector(".short-slide.active .private-panel a");
+});
+
+test("autoplay skips a video that cannot play", async (t) => {
+  const page = await open(t, `#tube/watch/${vid(1)}/list/PLqqqqqqqqqq`, queueOf([1, 2, 3]), fake({ viewport: { width: 1280, height: 800 } }, `window.__errors = { ${vid(2)}: 150 }`));
+  await playing(page, vid(1));
+  await page.evaluate(() => window.__yt[0].set(0));
+  await playing(page, vid(3));
+  assert.match(page.url(), new RegExp(vid(3)));
+});
+
+test("phone: a private video does not halt the queue, and a successful try is remembered", async (t) => {
+  const page = await open(t, `#tube/watch/${vid(2)}/list/PLqqqqqqqqqq`, queueOf([2, 1, 3, 0], secret), fake(phone));
+  await playing(page, vid(2));
+  await page.evaluate(() => window.__yt[0].set(0));
+  await playing(page, vid(3));
+  await page.goto(`${ORIGIN}/#tube/watch/${vid(1)}`);
+  await page.click('#dock .private-panel button:text-is("Try playing here")');
+  await playing(page, vid(1));
+  await page.goto(`${ORIGIN}/#tube/watch/${vid(0)}`);
+  await page.reload();
+  await playing(page, vid(0));
+  assert.equal(await page.locator(".private-panel").count(), 0);
+});

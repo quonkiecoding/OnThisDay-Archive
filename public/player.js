@@ -20,29 +20,41 @@ const remember = (id, at, length) => mark("p", id, [Math.floor(at), Math.floor(l
 
 // Private videos only play inside another site if the browser sends YouTube's sign-in cookies to the
 // player. Phones mostly block that, so offer YouTube itself first.
-export const likelyBlocked = (v) => !!v.private && matchMedia("(pointer: coarse)").matches;
-export function privatePanel(href, onTry) {
-  const make = (tag, props) => Object.assign(document.createElement(tag), props);
-  const panel = make("div", { className: "private-panel" });
-  const actions = make("div", {});
+// Once "Try playing here" has worked on this device, stop asking. A later failure asks again.
+const TRY_KEY = "onthisday.tryhere";
+const tryWorked = () => { try { return localStorage.getItem(TRY_KEY) === "1"; } catch { return false; } };
+export function rememberTry(worked) { try { worked ? localStorage.setItem(TRY_KEY, "1") : localStorage.removeItem(TRY_KEY); } catch {} }
+export const likelyBlocked = (v) => !!v.private && matchMedia("(pointer: coarse)").matches && !tryWorked();
+
+const make = (tag, props) => Object.assign(document.createElement(tag), props);
+function panelOf(heading, text, href, buttons) {
+  const panel = make("div", { className: "private-panel" }), actions = make("div", {});
   actions.append(make("a", { href, target: "_blank", rel: "noopener", textContent: "Open in YouTube" }),
-    make("button", { type: "button", textContent: "Try playing here", onclick: (e) => { e.stopPropagation(); panel.remove(); onTry(); } }));
-  panel.append(make("b", { textContent: "Private video" }),
-    make("p", { textContent: "This browser may not share your YouTube sign-in with players on other sites. YouTube itself will play it." }), actions);
+    ...buttons.filter(([, run]) => run).map(([label, run]) => make("button", { type: "button", textContent: label,
+      onclick: (e) => { e.stopPropagation(); run(panel); } })));
+  panel.append(make("b", { textContent: heading }), make("p", { textContent: text }), actions);
   return panel;
 }
+export const privatePanel = (href, onTry, onNext) => panelOf("Private video",
+  "This browser may not share your YouTube sign-in with players on other sites. YouTube itself will play it.",
+  href, [["Try playing here", (panel) => { panel.remove(); onTry(); }], ["Next", onNext]]);
+// The player script did not load (a blocker, or a bad connection), so the app cannot control the player.
+export const noControlsPanel = (href, onNext) => panelOf("Player controls did not load", "Check your connection or content blocker, or watch on YouTube.", href, [["Next", onNext]]);
+// Deleted, private, or not allowed to play on other sites: the player only says that it failed.
+export const failPanel = (href, onNext) => panelOf("This video can’t play here",
+  "It may be deleted, private, or blocked from playing on other sites.", href, [["Next", onNext]]);
 
 let api;
-const youtubeApi = () => api ||= new Promise((done) => {
+export const youtubeApi = () => api ||= new Promise((done) => {
   window.onYouTubeIframeAPIReady = () => done(window.YT);
   const script = document.createElement("script");
   script.src = "https://www.youtube.com/iframe_api";
-  script.onerror = () => { api = null; script.remove(); }; // videos still play, without resume or autoplay
+  script.onerror = () => { api = null; script.remove(); done(null); }; // videos still play, without resume or autoplay
   document.head.append(script);
 });
 
-export function createDock({ onEnded, onExpand }) {
-  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+const MAX_SKIPS = 5; // stop rather than run through a whole list of broken videos
+export function createDock({ onEnded, onExpand, onNext, hasNext }) {
   const box = make("div", { id: "dock", hidden: true });
   const screen = make("div", { className: "dock-screen" });
   const title = make("button", { type: "button", className: "dock-title", title: "Back to the video", onclick: () => onExpand() });
@@ -52,6 +64,16 @@ export function createDock({ onEnded, onExpand }) {
   box.append(screen, bar);
   document.body.append(box);
   let frame = null, player = null, ready = false, id = "", slot = null;
+  // auto: the next play() comes from autoplay. byItself: the current video did.
+  let auto = false, byItself = false, skips = 0, current = null, tried = "";
+  const watchHref = (v) => `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
+  const next = () => hasNext() ? () => onNext() : null;
+  function skip(wait) {
+    if (!byItself || skips >= MAX_SKIPS || !hasNext()) return;
+    skips++;
+    const from = id;
+    setTimeout(() => { if (id === from) { auto = true; onNext(); } }, wait);
+  }
 
   function save() {
     if (!ready || !id) return;
@@ -60,20 +82,31 @@ export function createDock({ onEnded, onExpand }) {
     const length = player.getDuration(), at = player.getCurrentTime();
     if (length > 0 && at > 0) { remember(id, at, length); paintProgress(); }
   }
+  function failed() {
+    if (!id || screen.querySelector(".private-panel")) return;
+    if (current.private) rememberTry(false);
+    screen.append(failPanel(watchHref(current), next()));
+    skip(1500);
+  }
   function changed({ data }) {
+    if (data === 1) { skips = 0; if (tried === id) rememberTry(true); }
     if (data === 2) save();
     if (data === 0 && player.getVideoData?.().video_id === id) { save(); onEnded(); }
   }
   function play(v) {
+    const fromAutoplay = auto;
+    auto = false;
     box.hidden = false;
     title.textContent = v.title;
     if (v.id === id) return;
     save();
-    id = v.id;
+    id = v.id; current = v; byItself = fromAutoplay; tried = "";
     screen.querySelector(".private-panel")?.remove();
     if (likelyBlocked(v)) {
-      reset();
-      return void screen.append(privatePanel(`https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`, () => load(v)));
+      // Keep a working player for the rest of the queue: a new one may not be allowed to autoplay.
+      if (ready) player.stopVideo(); else reset();
+      screen.append(privatePanel(watchHref(v), () => { tried = v.id; load(v); }, next()));
+      return void skip(1500);
     }
     load(v);
   }
@@ -90,7 +123,8 @@ export function createDock({ onEnded, onExpand }) {
     const made = frame;
     youtubeApi().then((YT) => {
       if (player || frame !== made) return;
-      player = new YT.Player(made, { events: { onReady: () => { ready = true; }, onStateChange: changed } });
+      if (!YT) return;
+      player = new YT.Player(made, { events: { onReady: () => { ready = true; }, onStateChange: changed, onError: failed } });
     });
   }
   // Lays the player over the watch page's placeholder, or docks it in the corner.
@@ -104,12 +138,12 @@ export function createDock({ onEnded, onExpand }) {
   function close() {
     save();
     reset();
-    slot = null; id = "";
+    slot = null; id = ""; auto = false;
     box.hidden = true;
   }
   setInterval(() => { if (ready && player.getPlayerState() === 1) save(); }, 5000);
   addEventListener("pagehide", save);
   addEventListener("resize", () => place());
   if ("ResizeObserver" in window) new ResizeObserver(() => place()).observe(document.body);
-  return { play, place, close, save, get id() { return id; }, get blocked() { return !!screen.querySelector(".private-panel"); } };
+  return { play, place, close, save, advance: () => { auto = true; }, get id() { return id; }, get blocked() { return !!screen.querySelector(".private-panel"); } };
 }

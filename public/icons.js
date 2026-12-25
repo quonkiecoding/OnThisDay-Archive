@@ -12,6 +12,10 @@ export const CHEV_LEFT = "M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z";
 export const CHEV_RIGHT = "M8.6 16.6 10 18l6-6-6-6-1.4 1.4L13.2 12z";
 
 export const MORE_PATH = "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z";
+export const TRIANGLE_PATH = "M8 5v14l11-7z";
+export const PAUSE_PATH = "M6 5h4v14H6zm8 0h4v14h-4z";
+export const SOUND_PATH = "M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z";
+export const MUTED_PATH = "M3 9v6h4l5 5V4L7 9zm18.3.1-1.4-1.4-2.4 2.4-2.4-2.4-1.4 1.4 2.4 2.4-2.4 2.4 1.4 1.4 2.4-2.4 2.4 2.4 1.4-1.4-2.4-2.4z";
 export function svgIcon(d, size = 24) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");

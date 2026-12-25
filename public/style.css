@@ -332,7 +332,9 @@ body.shorts-active main{padding-bottom:16px}
 .short-player{position:relative;flex:none;height:min(100%,calc((100vw - var(--side-w) - 430px) * 1.7778));aspect-ratio:9/16;max-width:100%;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 18px 60px #000a}
 .short-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#181818}
 .short-player iframe{position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;opacity:0;transition:opacity .25s;pointer-events:none}
-.short-player.interactive iframe{pointer-events:auto}
+.short-touch{position:absolute;inset:0;z-index:2;display:grid;place-items:center;cursor:pointer;touch-action:pan-y}
+.short-tap{display:none;justify-items:center;gap:6px;padding:14px 20px;border-radius:14px;background:#000c;color:#fff;font-weight:600}
+.short-player.tap .short-tap{display:grid}
 .short-player.ready iframe{opacity:1}
 .short-player .player-loading{z-index:2;background:#000a}
 .short-rail{position:relative;z-index:2;width:min(330px,32vw);min-width:230px;display:flex;flex-direction:column;gap:18px}
@@ -423,7 +425,7 @@ body.shorts-active main{padding-bottom:16px}
   .short-copy .yt-chan-id,.short-hint{display:none}
   .short-title{font-size:15px;-webkit-line-clamp:1}
   .shorts-meta{font-size:11.5px}
-  .short-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .short-actions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
   .short-act,.short-step{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;height:48px;padding:4px 2px;border-radius:12px;font:500 11px/1.1 Roboto,sans-serif}
   .short-nav{display:contents}
   .short-step svg{width:20px;height:20px}
@@ -689,3 +691,4 @@ u.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--red);z-inde
 }
 /* Narrow phones: buttons wrap rather than squash, and history titles get more room */
 @media(max-width:700px){.yt-actions .yt-round{flex:1 0 auto}.hist-row .hist-thumb{flex-basis:128px}}
+#dock.mini .private-panel :is(a,button){padding:6px 10px}#dock.mini .private-panel b{font-size:12px}

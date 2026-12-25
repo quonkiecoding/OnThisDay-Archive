@@ -3,6 +3,7 @@
 import { mkdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { FAKE_YT } from "../e2e/fake-yt.js";
 
 const ORIGIN = "http://onthisday.test", now = new Date();
 const md = `${String(now.getMonth() + 1).padStart(2, "0")} ${String(now.getDate()).padStart(2, "0")}`;
@@ -24,6 +25,7 @@ for (const [width, height, touch] of sizes) for (const theme of ["dark", "light"
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch, colorScheme: theme, serviceWorkers: "block" });
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
+    if (url.href === "https://www.youtube.com/iframe_api") return route.fulfill({ contentType: "text/javascript", body: FAKE_YT });
     if (url.origin !== ORIGIN) return route.abort();
     const json = { "/api/library": lib(data === "demo" ? videos : []), "/api/settings": { connected: true }, "/api/channel": null, "/api/activity": activity(data === "demo") }[url.pathname];
     if (json !== undefined) return route.fulfill({ json });

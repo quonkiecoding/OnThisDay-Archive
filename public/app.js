@@ -62,7 +62,9 @@ export function showMonth(month) {
 export const AUTO_KEY = "onthisday.autoplay";
 export let dockList = "", trail = [];
 const dock = createDock({
-  onEnded: () => { if (readLS(AUTO_KEY, true)) playStep(1); },
+  onEnded: () => { if (readLS(AUTO_KEY, true)) { dock.advance(); playStep(1); } },
+  onNext: () => playStep(1),
+  hasNext: () => !!neighbour(1),
   onExpand: () => tubeRoute("at-watch", { id: dock.id, list: dockList }),
 });
 export function related(v) {
