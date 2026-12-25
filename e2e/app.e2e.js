@@ -1,7 +1,8 @@
 // Navigation, player and long-list checks in Chromium, with demo videos and no network.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { FAKE_YT } from "./fake-yt.js";
@@ -290,4 +291,38 @@ test("phone: a private video does not halt the queue, and a successful try is re
   await page.reload();
   await playing(page, vid(0));
   assert.equal(await page.locator(".private-panel").count(), 0);
+});
+
+test("offline shows a screen with Try again; only static files are cached, and Lock clears them", async (t) => {
+  const server = createServer((req, res) => {
+    const path = new URL(req.url, "http://x").pathname;
+    const replies = { "/api/library": library, "/api/settings": { connected: true }, "/api/channel": null };
+    if (path in replies) return res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(replies[path]));
+    const file = fileURLToPath(new URL(`../public${path === "/" || path === "/logout" ? "/index.html" : path}`, import.meta.url));
+    if (path.startsWith("/api/") || !existsSync(file)) return res.writeHead(404).end("{}");
+    const type = { html: "text/html", js: "text/javascript", css: "text/css", png: "image/png" }[file.split(".").pop()] || "application/octet-stream";
+    res.writeHead(200, { "Content-Type": type }).end(readFileSync(file));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  const context = await browser.newContext(phone), page = await context.newPage();
+  const stop = () => { server.closeAllConnections(); server.close(); };
+  t.after(async () => { await context.close(); if (server.listening) stop(); });
+  await context.route((url) => url.hostname !== "127.0.0.1", (route) => route.abort());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  await page.goto(origin);
+  const cached = () => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)))).flat().sort());
+  await page.waitForFunction(async () => navigator.serviceWorker.controller && (await caches.keys()).length);
+  await page.waitForTimeout(200);
+  assert.deepEqual(await cached(), ["/icon-192.png", "/style.css"]);
+  await page.goto(`${origin}/logout`);
+  await page.goto(origin);
+  await page.waitForFunction(async () => (await caches.keys()).length);
+  await page.click("#avatarBtn");
+  await page.evaluate(() => document.querySelector('#accountMenu a[href="/logout"]').addEventListener("click", (e) => e.preventDefault()));
+  await page.click('#accountMenu a[href="/logout"]');
+  await page.waitForFunction(async () => !(await caches.keys()).length);
+  stop();
+  await page.reload();
+  await page.getByText("You’re offline").waitFor();
+  assert.ok(await page.getByRole("button", { name: "Try again" }).isVisible());
 });

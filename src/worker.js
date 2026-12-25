@@ -247,7 +247,7 @@ async function settings(req, url, env, jar) {
 
 async function handle(req, env) {
   const url = new URL(req.url), path = url.pathname, jar = cookies(req), now = Math.floor(Date.now() / 1000);
-  if (path === "/icon.png" || path === "/style.css") return env.ASSETS.fetch(req);
+  if (["/icon.png", "/icon-192.png", "/icon-maskable-512.png", "/style.css"].includes(path)) return env.ASSETS.fetch(req);
   if (!env.APP_PASSWORD) return loginPage("Locked. Add the APP_PASSWORD secret in Cloudflare, then reload.", 503);
 
   if (path === "/login" && req.method === "POST") {

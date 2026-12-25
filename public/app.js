@@ -802,11 +802,16 @@ $("#avatarBtn").onclick = () => {
 };
 
 function showToday() { $("#todayDate").textContent = `${now.getDate()} ${MONTHS[now.getMonth()].slice(0, 3)}`; }
+// The offline screen (sw.js). The cache holds its two public files and nothing of yours.
+const SHELL_CACHE = "onthisday.shell.v1";
+navigator.serviceWorker?.register("/sw.js").then(() => caches.open(SHELL_CACHE))
+  .then((cache) => cache.addAll(["/style.css", "/icon-192.png"])).catch(() => {});
+const forget = () => { saved = null; remember(); try { localStorage.removeItem(CHAN_KEY); } catch {} globalThis.caches?.delete(SHELL_CACHE); };
 showToday();
 paintChannel();
 applyAddress();
-for (const a of document.querySelectorAll('a[href="/logout"]')) a.addEventListener("click", () => { saved = null; remember(); try { localStorage.removeItem(CHAN_KEY); } catch {} });
-$('form[action="/auth/signout"]').addEventListener("submit", () => { saved = null; remember(); try { localStorage.removeItem(CHAN_KEY); } catch {} });
+for (const a of document.querySelectorAll('a[href="/logout"]')) a.addEventListener("click", forget);
+$('form[action="/auth/signout"]').addEventListener("submit", forget);
 saved = recall();
 if (saved) { show(saved.videos); restorePlace(); }
 api("/api/settings").then((s) => {

@@ -76,7 +76,7 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 - [x] **51** Shorts can take two taps to play, and with controls on, swiping stops working. Add the app's own play and mute buttons, keep touches on a layer above the iframe, and make swiping always work. Where autoplay with sound is blocked, show a clear tap-to-play state.
 - [x] **36** No player error handler. On deleted or embed-blocked videos show "Open in YouTube" and "Next", and let autoplay skip them. A private video on a phone must not halt the queue.
 - [x] **53** Remember a successful "Try playing here". Offer the YouTube link wherever playback fails, on desktop too.
-- [ ] **54** Add an offline screen through a service worker, plus 192px and maskable icons (only these icon files may be public). Cache the static shell only, never `/api/*`. Clear the cache on Lock and sign-out.
+- [x] **54** Add an offline screen through a service worker, plus 192px and maskable icons (only these icon files may be public). Cache the static shell only, never `/api/*`. Clear the cache on Lock and sign-out.
 
 ## Phase 3: Make it look great
 
