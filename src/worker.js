@@ -336,7 +336,8 @@ export default {
     out.headers.set("X-Frame-Options", "DENY");
     out.headers.set("X-Content-Type-Options", "nosniff");
     out.headers.set("Referrer-Policy", "strict-origin-when-cross-origin"); // YouTube's player refuses to start without a referrer
-    out.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' https://www.youtube.com; img-src 'self' https://*.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors 'none'");
+    out.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' https://www.youtube.com; img-src 'self' https://*.ytimg.com https://yt3.ggpht.com https://yt3.googleusercontent.com; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    out.headers.set("Strict-Transport-Security", "max-age=31536000");
     return out;
   },
 };

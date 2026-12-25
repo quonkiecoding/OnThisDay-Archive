@@ -23,3 +23,9 @@ test("sign out all devices ends every session and keeps the Google cookie", asyn
   for (const jar of [phone, laptop]) assert.equal((await send("/api/activity", {}, jar)).status, 401);
   assert.equal((await send("/api/activity", {}, await login())).status, 200);
 });
+
+test("pages carry base-uri, form-action and HSTS", async () => {
+  const res = await setup().send("/");
+  assert.match(res.headers.get("Content-Security-Policy"), /base-uri 'self'; form-action 'self'/);
+  assert.equal(res.headers.get("Strict-Transport-Security"), "max-age=31536000");
+});
