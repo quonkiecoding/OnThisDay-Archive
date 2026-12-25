@@ -31,9 +31,15 @@ This is the "On This Day" page of [yt-chrono-archive](https://github.com/quonkie
 - **Search:** the whole archive, words in any order, month names or dates, such as `Christmas December 2023`.
 - **Links and Back:** each view and search has its own address, and Back returns to where you were.
 - **Layouts:** grid, 4 grid (2×2 on mobile) or list, sorted by date or length.
-- **Built-in player:** one watch page with Previous, Next, autoplay, resume, playlist queue and miniplayer. Ctrl/Cmd-click opens YouTube.
-- **ArchiveTube:** a YouTube-style home, watch page (with the video’s description) and Shorts feed made only from your own videos, plus a Watch later list.
-- **Sync across devices:** the video list is saved once and loads on every device.
+- **Built-in player:** one watch page with Previous, Next, autoplay, resume, playlist queue and miniplayer. A video that cannot play offers YouTube and is skipped by autoplay. Ctrl/Cmd-click opens YouTube.
+- **Home and You:** a YouTube-style home and watch page made only from your own videos, with history, Watch later and liked videos.
+- **Calendar:** a month view and a year heatmap with today marked.
+- **Search extras:** filter by year; a one-letter typo shows close matches when nothing matches exactly.
+- **Shuffle:** a playlist or today's videos.
+- **Sync across devices:** the video list, playlists, history, likes, Watch later and positions.
+- **Phones:** touch layout, offline screen, and device tests under **Settings → Device tests**.
+
+YouTube Shorts are turned off: every upload is shown as a regular video.
 
 ## How dates work
 
@@ -70,7 +76,7 @@ Fork this repository, or create your own repository named `onthisday-archived` a
 3. Keep the name `onthisday-archived` and the deploy command `npx wrangler deploy`.
 4. Select **Save and Deploy**, then note your `*.workers.dev` address.
 
-The storage (Cloudflare KV) is created automatically on the first deploy.
+The storage (Cloudflare KV and a Durable Object) is created automatically on the first deploy.
 
 ### 3. Set your password
 
@@ -122,7 +128,9 @@ YouTube's default quota is free and allows 10,000 units a day.
 
 ### Playlists
 
-Select **Playlists** in the sidebar. Add as many as you like by pasting a link or ID; open one to play, sync or remove it.
+Select **Playlists** in the sidebar. Add one by pasting a link or ID, or with **Pick from your channel**; open one to play, shuffle, sync or remove it.
+
+You can have up to 50 playlists. The saved copy holds up to 10,000 videos from your channel, and 10,000 shared by all playlists.
 
 ### Short and long videos
 
@@ -131,13 +139,20 @@ Select **Playlists** in the sidebar. Add as many as you like by pasting a link o
 
 Both can show today's date or all videos. They go by length only.
 
-The **ArchiveTube Shorts** feed is different: it holds only videos that YouTube itself serves as Shorts.
+### Several devices
+
+A tab re-reads the video list when you come back to it. If two devices save at once, the changes are merged.
+
+### Export and import
+
+**Settings → Export and import** saves playlists and activity to a file without passwords or tokens. Importing adds to what is there.
 
 ### Signing out
 
 | Action | Effect |
 | --- | --- |
 | **Lock** | Returns to the password screen |
+| **Settings → Sign out all devices** | Every device needs the password again; YouTube stays connected |
 | **Sign out of YouTube** | Signs out and deletes the saved video list, playlists and synced activity |
 
 ## Security and privacy
@@ -145,7 +160,7 @@ The **ArchiveTube Shorts** feed is different: it holds only videos that YouTube 
 - **Read-only:** the app asks only for the `youtube.readonly` scope and cannot change your channel.
 - **Password:** every page and API route requires it. Only the icon and stylesheet are public. Login attempts are rate limited.
 - **Secrets:** Google keys are stored encrypted in Cloudflare KV. The sign-in token stays in an encrypted, HTTP-only cookie on each device.
-- **Saved data:** titles, video IDs, thumbnail links, lengths and playlist details are stored in your own KV namespace.
+- **Saved data:** titles, video IDs, thumbnail links, lengths and playlist details are stored in your own Cloudflare account (a Durable Object, with a copy in KV).
 - **Synced activity:** watch history, playback positions, likes and Watch later are saved in your own Cloudflare account and shared between your devices. Each browser keeps a local copy, so changes made offline are sent later.
 - **Local data:** a copy of the video list is kept in the open tab so reloads are instant; **Lock** and **Sign out** clear it. Descriptions and view counts are read when you open a video and are not saved.
 - **Third parties:** your browser loads fonts from Google, and thumbnails, the player and its script (`youtube.com/iframe_api`) from YouTube.
@@ -181,23 +196,28 @@ The app runs at `http://localhost:8787`. To sign in locally, add `http://localho
 
 ```bash
 npm test          # run the tests
+npm run test:browser   # browser tests with demo data (first: npx playwright install chromium)
+npm run shots     # screenshots of every screen into shots/
+npm run report    # read device test reports from reports/
 npm run deploy    # deploy from your machine (run `npx wrangler login` first)
 ```
 
 ### Project layout
 
 ```text
-src/worker.js    Password gate, Google sign-in, YouTube reads
-public/          The web app
-  dates.js       Reading dates from titles
-  sync.js        Sync logic
-test/            Tests
+src/worker.js          Password gate, Google sign-in, YouTube reads
+src/activity-store.js  Durable Object: video list and activity
+public/                The web app
+  dates.js             Reading dates from titles
+  sync.js              Syncing with YouTube
+  library.js           Saving the video list and merging devices
+test/, e2e/            Unit and browser tests
 wrangler.jsonc   Cloudflare configuration
 ```
 
 ## Limitations
 
-Date overrides (`overrides.csv`) and the Coverage heatmap from the desktop app are not included.
+Date overrides (`overrides.csv`) from the desktop app are not included. The year heatmap in Calendar is not the desktop app’s Coverage view.
 
 ## License
 
