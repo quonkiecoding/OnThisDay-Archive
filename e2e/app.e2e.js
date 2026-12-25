@@ -306,7 +306,7 @@ test("the You page shows the last sync and an error", async (t) => {
 
 test("Settings exports a file and imports it", async (t) => {
   const puts = [];
-  const page = await open(t, "settings.html", { "/api/activity": (route) => {
+  const page = await open(t, "settings.html", { "/api/settings": () => ({ json: { connected: true, saved: true, id: "", redirect: "" } }), "/api/activity": (route) => {
     if (route.request().method() === "PUT") puts.push(route.request().postDataJSON());
     return { json: { w: { [videos[1].id]: [5, 1] } } }; } });
   await page.click("#backup summary");
