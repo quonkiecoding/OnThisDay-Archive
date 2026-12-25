@@ -119,8 +119,9 @@ test("the saved copy is capped at 10,000 and says what was left out", async () =
 test("a library saved before a sign-out is refused", async () => {
   env.ACTIVITY = fakeStore(env);
   await env.ACTIVITY.get().fetch("https://s/", { method: "DELETE" });
-  const login = await send("/login", { method: "POST", body: new URLSearchParams({ password: "pw" }) });
-  const session = login.headers.get("Set-Cookie").split(";")[0];
-  const { since } = await (await send("/api/library", {}, session)).json();
-  assert.ok(since > 0);
+  const jar = await signedIn();
+  const { since } = await (await send("/api/library", {}, jar)).json();
+  const put = (extra) => send("/api/library", { method: "PUT", body: JSON.stringify({ playlist: "UU", videos: [], ...extra }) }, jar);
+  assert.equal((await put({})).status, 409);
+  assert.equal((await put({ since })).status, 200);
 });
