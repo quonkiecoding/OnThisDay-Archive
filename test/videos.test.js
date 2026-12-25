@@ -99,3 +99,9 @@ test("timeAgo counts days, weeks, months and years like YouTube", async () => {
   assert.equal(at("2027-01-01"), "");
   assert.equal(at(""), "");
 });
+
+test("suggestions put the closest, then the newest, first", async () => {
+  const { rankSuggestions } = await import("../public/videos.js");
+  const list = ["2020 01 01 beachball", "2019 01 01 at the beach", "2018 01 01 beach", "2021 01 01 at the beach"].map((title) => ({ title }));
+  assert.deepEqual(rankSuggestions(list, "beach", (v) => v.title.slice(0, 10)).map((v) => v.title.slice(0, 4)), ["2018", "2020", "2021", "2019"]);
+});

@@ -1,5 +1,5 @@
 import { formatUserDate, matchVideo, parseUserDate, seconds, titleDate } from "./dates.js";
-import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck } from "./videos.js";
+import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck, rankSuggestions } from "./videos.js";
 import { createDock, paintProgress, step } from "./player.js";
 import { sync, syncDue, upgrade } from "./sync.js";
 import { onMark, syncActivity } from "./store.js";
@@ -719,7 +719,7 @@ $("#searchBack").onclick = () => {
 };
 createSearch({
   input: $("#search"),
-  titles: (text) => videos.filter((v) => matchVideo(v, text)).slice(0, 8),
+  titles: (text) => rankSuggestions(videos.filter((v) => matchVideo(v, text)), text, (v) => titleDate(v.title)).slice(0, 8),
   open: (v) => openWatch(v),
 });
 $("#year").onchange = (e) => { state.year = e.target.value; savePlace(); render(); };

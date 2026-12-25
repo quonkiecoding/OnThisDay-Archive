@@ -32,3 +32,15 @@ export function timeAgo(date, today) {
     : days >= 7 ? [Math.floor(days / 7), "week"] : [days, "day"];
   return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
 }
+
+// Search suggestions: the closest titles first (whole, then start, then whole words), newest first within each.
+export function rankSuggestions(list, text, dateOf) {
+  const q = text.trim().toLowerCase();
+  const esc = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const score = (v) => {
+    const title = v.title.toLowerCase(), name = title.replace(/^[\d\s._:-]+/, "");
+    return title === q || name === q ? 3 : title.startsWith(q) || name.startsWith(q) ? 2
+      : new RegExp(`(^|\\W)${esc}(\\W|$)`).test(title) ? 1 : 0;
+  };
+  return list.map((v) => [score(v), dateOf(v) || "", v]).sort((a, b) => b[0] - a[0] || b[1].localeCompare(a[1])).map((x) => x[2]);
+}
