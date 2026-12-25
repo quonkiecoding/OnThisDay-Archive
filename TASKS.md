@@ -105,7 +105,7 @@ Blocked YouTube frames show as blank white boxes in tests. That is expected. Sav
 
 Keep the YouTube-like identity and red accent. Polish what is there rather than redesigning it.
 
-- [ ] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary. — partly done: spacing, radius and main colors are variables, but 210 literal hex colors remain outside variable definitions.
+- [x] **D1** Put spacing (4px steps), radius, type sizes, shadows and colors into CSS variables. Replace one-off values and fix light theme overrides that this makes unnecessary. — done: every literal color is a variable (101 value-named `--k-…` plus the themed ones). Checked by expanding them back: the file is byte-identical to before. Light-theme overrides are all still needed.
 - [x] **D2** Cards and grids: consistent gaps and title, date and menu alignment. Add a fallback for missing thumbnails. Show each date once, in one readable format.
 - [x] **D3** Phone watch page: compact Previous, Next and Autoplay controls, and action buttons in one tidy row that scrolls if needed (YouTube currently takes a whole row).
 - [x] **D4** Calendar: smaller cells on wide screens, centered, a readable heat scale, a clear ring on today.
