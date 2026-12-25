@@ -1,6 +1,6 @@
 // Password gate, Google sign-in (read-only) and a thin YouTube reader.
 // Server storage (KV): encrypted Google keys, the video list, channel details and synced activity.
-import { empty, merge } from "../public/merge.js";
+export { ActivityStore } from "./activity-store.js";
 import { upgrade } from "../public/sync.js";
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -190,17 +190,20 @@ async function library(req, url, env, jar) {
 }
 
 // Watch history, likes, Watch later and resume positions. Changes are merged by time, never overwritten.
+async function store(env, method = "GET", body) {
+  const stub = env.ACTIVITY.get(env.ACTIVITY.idFromName("owner"));
+  const res = await stub.fetch("https://store/", { method, ...(body && { body: JSON.stringify(body) }) });
+  if (!res.ok) throw new Error("Activity storage failed.");
+  return res.json();
+}
 async function activity(req, url, env, jar) {
-  if (!env.CONFIG) return json({ error: "Storage (KV) is not set up." }, 503);
-  const stored = JSON.parse(await env.CONFIG.get("activity") || "null");
-  if (req.method !== "PUT") return json(merge(stored, empty()));
+  if (!env.CONFIG || !env.ACTIVITY) return json({ error: "Storage is not set up." }, 503);
+  if (req.method !== "PUT") return json((await store(env)).doc);
   if (req.headers.get("Origin") !== url.origin) return json({ error: "Blocked." }, 403);
   if (!(await unseal(await config(env), jar["__Host-yt"] || ""))) return json({ error: "signin" }, 401);
   const body = await req.json().catch(() => null);
   if (!body || typeof body !== "object") return json({ error: "Bad activity." }, 400);
-  const merged = merge(stored, body);
-  if (JSON.stringify(merged) !== JSON.stringify(stored)) await env.CONFIG.put("activity", JSON.stringify(merged));
-  return json(merged);
+  return json((await store(env, "PUT", body)).doc);
 }
 
 // Channel name and picture, kept in KV so every device shows them. No tokens go in it.
