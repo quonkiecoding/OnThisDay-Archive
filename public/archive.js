@@ -6,7 +6,7 @@ import { PLAY_PATH } from "./icons.js";
 import { playlistCards } from "./pages.js";
 import { mount } from "./batch.js";
 import { MONTHS, currentArchiveIds, dataVersion, loading, saved, show, state, status, today, videos } from "./app.js";
-import { playlistBusy, playlistOf, playlists, showPlaylistModal } from "./playlists.js";
+import { playlistBusy, playShuffled, playlistOf, playlists, showPlaylistModal } from "./playlists.js";
 // Short videos / Long format: dated by year (and month for "All videos"), plus undated at the end.
 function yearSections(out, list, byMonth, tag) {
   const byYear = groups(list.filter((v) => v.date), (v) => v.date.slice(0, 4));
@@ -27,7 +27,7 @@ function yearSections(out, list, byMonth, tag) {
     out.append(el("section", {}, el("h2", {}, "No date", el("small", { textContent: `(${undated.length})` })), tiles(undated, tag)));
 }
 
-let listKey = "";
+let listKey = "", dayList = [];
 export function renderArchive() {
   if (videos.length || saved) $("#library").hidden = false;
   const pl = state.view === "playlist" ? playlistOf(state.playlistId) : undefined;
@@ -74,6 +74,10 @@ export function renderArchive() {
   select.value = years.includes(wanted) ? wanted : "";
   if (select.value) list = list.filter((v) => v.date.startsWith(select.value));
 
+  const near = state.view === "day" && !list.length && !$("#year").value ? nearbyDays(videos, today) : null;
+  dayList = state.view === "day" ? (near ? near.list : list) : [];
+  $("#dayShuffle").hidden = !dayList.length;
+  $("#dayShuffle").onclick = () => playShuffled("Shuffle: On this day", dayList);
   const out = $("#results");
   out.className = state.layout;
   const key = JSON.stringify([today, state.view, state.sort, state.layout, state.picked, scope, state.shortMax, state.longMin, text,

@@ -486,3 +486,19 @@ test("phone: the Liked videos page lists every like, newest first", async (t) =>
   await page.reload();
   await page.getByRole("heading", { name: "Liked videos" }).waitFor();
 });
+
+const now = new Date(), md = `${String(now.getMonth() + 1).padStart(2, "0")} ${String(now.getDate()).padStart(2, "0")}`;
+for (const [name, hash, button] of [["a playlist", "#playlist/PLqqqqqqqqqq", "#playlistShuffle"], ["On this day", "", "#dayShuffle"]])
+  test(`phone: shuffle plays ${name} as a queue of the same videos`, async (t) => {
+    const all = videos.map((v, i) => i < 6 ? { ...v, title: `2020 ${md} today ${i}` } : v);
+    const page = await open(t, hash, queueOf([0, 1, 2, 3, 4, 5], all), fake(phone));
+    await page.click(button);
+    await page.waitForSelector(".queue-list a");
+    assert.match(page.url(), /\/list\/~shuffle$/);
+    const titles = await page.locator(".queue-list a").allTextContents();
+    assert.equal(titles.length, 6);
+    assert.equal(titles.filter((s) => /today \d/.test(s)).length, 6);
+    await page.reload();
+    await page.waitForSelector(".queue-list a");
+    assert.deepEqual((await page.locator(".queue-list a").allTextContents()).map((s) => s.match(/today \d/)[0]), titles.map((s) => s.match(/today \d/)[0]));
+  });

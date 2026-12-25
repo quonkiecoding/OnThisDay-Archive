@@ -760,3 +760,4 @@ a,button,summary,select{transition:background-color .15s,color .15s,filter .15s,
 .lab-list .lab-fail{border-color:#e62117}
 .lab-player iframe{width:100%;aspect-ratio:16/9;border:0;margin-top:12px}
 .lab-probe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.day-shuffle{min-height:44px;margin-bottom:var(--s3)}

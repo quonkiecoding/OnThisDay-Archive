@@ -1,13 +1,24 @@
 // The added playlists: reading, syncing, removing, and their buttons.
 import { seconds } from "./dates.js";
+import { SHUFFLE, keepShuffle, mixed, savedShuffle } from "./shuffle.js";
 import { closePopup, openPopup } from "./popup.js";
 import { $, toast } from "./dom.js";
 import { api } from "./api.js";
 import { notice } from "./notices.js";
-import { failed, putLibrary, queue, render, saved, setAccount, setSaved, setStatus, show, state, videos } from "./app.js";
+import { failed, findVideo, putLibrary, queue, render, saved, setAccount, setSaved, setStatus, show, state, videos } from "./app.js";
 import { go, openPlaylist, tubeRoute } from "./routes.js";
 export const playlists = () => saved?.playlists || [];
-export const playlistOf = (id) => playlists().find((p) => p.id === id) || (id === "*" ? playlists()[0] : undefined); // "*": old links
+function shuffledList() {
+  const s = savedShuffle();
+  return s ? { id: SHUFFLE, title: s.title, videos: s.ids.map(findVideo).filter(Boolean) } : undefined;
+}
+export function playShuffled(title, list) {
+  if (!list.length) return;
+  const ids = mixed(list.map((v) => v.id));
+  keepShuffle(title, ids);
+  tubeRoute("at-watch", { id: ids[0], list: SHUFFLE });
+}
+export const playlistOf = (id) => id === SHUFFLE ? shuffledList() : playlists().find((p) => p.id === id) || (id === "*" ? playlists()[0] : undefined); // "*": old links
 export let playlistBusy = false;
 // --- Playlist sync ---
 function playlistId(input) {
@@ -95,6 +106,7 @@ export async function syncPlaylist(id, keepModal = false) {
 export function wirePlaylists() {
   $("#playlistPlay").onclick = () => { const first = queue(state.playlistId)[0]; if (first) tubeRoute("at-watch", { id: first.id, list: state.playlistId }); };
   $("#playlistBack").onclick = () => openPlaylist("");
+  $("#playlistShuffle").onclick = () => { const p = playlistOf(state.playlistId); if (p) playShuffled(`Shuffle: ${p.title || "Playlist"}`, p.videos); };
   $("#playlistSync").onclick = () => syncPlaylist(state.playlistId);
   const removePlaylist = async (id = state.playlistId) => {
     const removed = playlistOf(id), at = playlists().indexOf(removed);
