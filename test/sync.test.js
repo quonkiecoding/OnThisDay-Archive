@@ -76,14 +76,14 @@ test("sync: full, quick, rename, delete, interrupted, saved, signed out", async 
 
   const put = await send("/api/library", { method: "PUT", body: JSON.stringify(library) }, jar);
   assert.equal(put.status, 200);
-  assert.deepEqual(await (await send("/api/library", {}, jar)).json(), library);
+  assert.deepEqual(await (await send("/api/library", {}, jar)).json(), { ...library, rev: 1 });
   assert.equal((await send("/api/library")).status, 401); // no password, no list
   await send("/auth/signout", { method: "POST" }, jar);
   assert.equal(store.has("library"), false);
 });
 
 test("playlist read, library persistence and sync keeping the playlist", async () => {
-  env.ACTIVITY = fakeStore(env); // a site that has not been signed out; an earlier test signs out
+  env.ACTIVITY = fakeStore(env); store.delete("library"); // a fresh site; an earlier test signs out
   const jar = await signedIn();
   const get = async (path, params) => {
     const res = await send(`${path}?${new URLSearchParams(params)}`, {}, jar), data = await res.json();
@@ -104,7 +104,7 @@ test("playlist read, library persistence and sync keeping the playlist", async (
 });
 
 test("the saved copy is capped at 10,000 and says what was left out", async () => {
-  env.ACTIVITY = fakeStore(env); // a site that has not been signed out; an earlier test signs out
+  env.ACTIVITY = fakeStore(env); store.delete("library"); // a fresh site; an earlier test signs out
   const jar = await signedIn();
   const videos = Array.from({ length: 10003 }, (_, i) => ({ id: `v${i}`, title: `clip ${i}`, thumb: "", length: 1 }));
   const put = async (body) => (await send("/api/library", { method: "PUT", body: JSON.stringify(body) }, jar)).json();
@@ -113,15 +113,15 @@ test("the saved copy is capped at 10,000 and says what was left out", async () =
   assert.equal(first.cut.examples[0], "clip 10000");
   const stored = await (await send("/api/library", {}, jar)).json();
   assert.equal(stored.videos.length, 10000);
-  assert.equal((await put(stored)).cut.videos, 3); // saving the cut copy again keeps the warning
+  assert.equal((await put({ ...stored, base: stored.rev })).cut.videos, 3); // saving the cut copy again keeps the warning
 });
 
 test("a library saved before a sign-out is refused", async () => {
-  env.ACTIVITY = fakeStore(env);
+  env.ACTIVITY = fakeStore(env); store.delete("library");
   await env.ACTIVITY.get().fetch("https://s/", { method: "DELETE" });
   const jar = await signedIn();
-  const { since } = await (await send("/api/library", {}, jar)).json();
+  const { since, rev } = await (await send("/api/library", {}, jar)).json();
   const put = (extra) => send("/api/library", { method: "PUT", body: JSON.stringify({ playlist: "UU", videos: [], ...extra }) }, jar);
   assert.equal((await put({})).status, 409);
-  assert.equal((await put({ since })).status, 200);
+  assert.equal((await put({ since, base: rev })).status, 200);
 });

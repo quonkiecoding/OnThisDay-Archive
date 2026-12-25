@@ -18,6 +18,7 @@ import { renderShortsView, shortStep } from "./shorts.js";
 import { renderHistory, renderLater, renderLiked } from "./lists.js";
 import { renderArchive } from "./archive.js";
 import { api } from "./api.js";
+import { libraryStore, mergeLibrary } from "./library.js";
 import { mount, queueCards } from "./batch.js";
 import { notice, paintLimit } from "./notices.js";
 
@@ -131,7 +132,7 @@ const mix = (list) => list.map((v, i) => [i / list.length * 0.6 + random(v.id), 
 export const details = new Map(); // descriptions already read in this page
 export let atShown = AT_BATCH, tubeKey = "", dataVersion = 0, dataSig = "", barDoneTimer = 0, barHideTimer = 0;
 export const setTubeKey = (key) => { tubeKey = key; }, setAtShown = (n) => { atShown = n; };
-export const setStatus = (text) => { status = text; }, setSaved = (library) => { saved = library; };
+export const setStatus = (text) => { status = text; };
 
 const ytHref = (v) => `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
 export const shortHref = (v) => `https://www.youtube.com/shorts/${encodeURIComponent(v.id)}`;
@@ -397,11 +398,13 @@ export function failed(e, retry = () => load()) {
 
 // Shows the saved copy straight away, then asks YouTube only if it is out of date (or "Sync now").
 // Unknown short candidates are checked against youtube.com/shorts/<id> and saved in the library too.
-let since = 0; // sent back with every save, so a copy from before a sign-out is refused
+const shelf = libraryStore(api);
 export const putLibrary = async (library) => {
-  const reply = await api("/api/library", null, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...library, since }) });
-  library.cut = reply.cut; // what the 10,000 limit left out
+  const before = saved, stored = await shelf.write(library);
+  // Anything changed on this page while it was being saved stays on top.
+  saved = saved === before ? stored : mergeLibrary(before, saved, stored);
   notice("save", "");
+  show(saved.videos); // another device's changes may have come in with the save
 };
 function saveFailed(e) {
   if (e.message === "locked") return location.reload();
@@ -421,12 +424,12 @@ async function load(force) {
     if (!videos.length) render(); // placeholders, not "empty", while the saved copy arrives
     if (!readServer || !saved) {
       try {
-        const server = upgrade(await api("/api/library"));
-        since = server?.since || 0;
+        const { library, unsent } = await shelf.read(saved);
         readServer = true;
-        saved = server;
-        if (server) show(server.videos);
+        saved = library;
+        if (saved) show(saved.videos);
         else { videos = []; dataSig = ""; dataVersion++; remember(); }
+        if (unsent) await putLibrary(saved).catch(saveFailed);
       } catch (e) {
         if (!saved || e.message === "locked") throw e;
       }
@@ -601,6 +604,7 @@ applyAddress();
 for (const f of document.querySelectorAll('form[action="/logout"]')) f.addEventListener("submit", forget);
 $('form[action="/auth/signout"]').addEventListener("submit", forget);
 saved = recall();
+shelf.start(saved);
 if (saved) { show(saved.videos); restorePlace(); }
 api("/api/settings").then((s) => {
   setAccount(!!s.connected);
@@ -631,8 +635,8 @@ onMark((kind) => {
 shareActivity();
 document.addEventListener("visibilitychange", () => shareActivity(document.hidden));
 addEventListener("pagehide", () => shareActivity(true));
-// Coming back to the tab later checks for new uploads.
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshDay(); if (saved) load(); } });
+// Coming back to the tab reads the saved list again (another device may have changed it), then checks for new uploads.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshDay(); if (saved) { readServer = false; load(); } } });
 // A tab left open past midnight moves on to the new day.
 function refreshDay() {
   if (isoDay(new Date()) === today) return;

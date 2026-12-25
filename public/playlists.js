@@ -5,7 +5,7 @@ import { closePopup, openPopup } from "./popup.js";
 import { $, el, toast } from "./dom.js";
 import { api } from "./api.js";
 import { notice } from "./notices.js";
-import { connected, failed, findVideo, putLibrary, queue, render, saved, setAccount, setSaved, setStatus, show, state, videos } from "./app.js";
+import { connected, failed, findVideo, putLibrary, queue, render, saved, setAccount, setStatus, state, videos } from "./app.js";
 import { go, openPlaylist, tubeRoute } from "./routes.js";
 export const playlists = () => saved?.playlists || [];
 function shuffledList() {
@@ -20,6 +20,7 @@ export function playShuffled(title, list) {
 }
 export const playlistOf = (id) => id === SHUFFLE ? shuffledList() : playlists().find((p) => p.id === id) || (id === "*" ? playlists()[0] : undefined); // "*": old links
 export let playlistBusy = false;
+const MAX_PLAYLISTS = 50; // the Worker enforces it too
 // --- Playlist sync ---
 function playlistId(input) {
   const s = (input || "").trim();
@@ -100,12 +101,17 @@ async function storePlaylists(next) {
   const library = { playlist: saved?.playlist || "", syncedAt: saved?.syncedAt || 0,
     fullAt: saved?.fullAt || 0, videos: saved?.videos || [], playlists: next, cut: saved?.cut };
   await putLibrary(library);
-  setSaved(library);
   setAccount(true);
-  show(saved.videos);
 }
 export async function syncPlaylist(id, keepModal = false) {
   if (playlistBusy) return;
+  // Said before fetching, so a refused playlist costs no quota.
+  if (playlists().length >= MAX_PLAYLISTS && !playlists().some((p) => p.id === id)) {
+    const why = `You can have up to ${MAX_PLAYLISTS} playlists. Remove one first.`;
+    if (keepModal) $("#playlistError").textContent = why;
+    else notice("sync", why);
+    return;
+  }
   playlistBusy = true;
   $("#playlistSubmit").disabled = true;
   try {

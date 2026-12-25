@@ -563,3 +563,99 @@ test("removing a playlist can be undone", async (t) => {
   await page.waitForSelector('.playlist-cards a:has-text("First list")');
   assert.deepEqual(saved.playlists.map((p) => p.title), ["First list", "Second list"]);
 });
+
+// A fake Worker that keeps a version, so the page can be refused like the real one does.
+const versioned = (start) => {
+  const server = { library: { ...start, rev: 1 }, puts: 0 };
+  server.route = (route) => {
+    if (route.request().method() !== "PUT") return { json: server.library };
+    const { base, since, ...body } = route.request().postDataJSON();
+    server.puts++;
+    if (base !== server.library.rev) return { status: 409, json: { error: "stale" } };
+    server.library = { ...body, rev: base + 1 };
+    return { json: { ok: true, rev: base + 1 } };
+  };
+  server.change = (next) => { server.library = { ...server.library, ...next, rev: server.library.rev + 1 }; };
+  return server;
+};
+const back = (page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+const titles = (library) => library.playlists.map((p) => p.title);
+
+test("coming back to the tab shows another device's playlists", async (t) => {
+  const server = versioned({ ...library, playlists: [lists[0]] });
+  const page = await open(t, "#playlist", { "/api/library": server.route });
+  await page.waitForSelector('.playlist-cards a:has-text("First list")');
+  server.change({ playlists: lists });
+  await back(page);
+  await page.waitForSelector('.playlist-cards a:has-text("Second list")');
+  assert.equal(server.puts, 0);
+});
+
+test("a tab with an old list merges its change instead of overwriting", async (t) => {
+  const server = versioned({ ...library, playlists: lists });
+  const page = await open(t, `#playlist/${lists[0].id}`, { "/api/library": server.route });
+  await page.waitForSelector("#results .video-wrap");
+  server.change({ playlists: [...lists, { ...lists[0], id: "PLeeeeeeeeee", title: "From the laptop" }] });
+  await page.click("#playlistRemove");
+  await page.waitForSelector('.playlist-cards a:has-text("From the laptop")');
+  assert.deepEqual(titles(server.library), ["Second list", "From the laptop"]);
+});
+
+const fifty = Array.from({ length: 50 }, (_, i) => ({ id: `PL${String(i).padStart(10, "0")}`, title: `List ${i}`, syncedAt: 1, videos: [videos[1]] }));
+test("phone: a 51st playlist is refused with a reason, from a link and from the channel", async (t) => {
+  const server = versioned({ ...library, playlists: fifty });
+  let fetched = 0;
+  const page = await open(t, "#playlist", { "/api/library": server.route,
+    "/api/playlists": () => ({ json: { next: "", playlists: [{ id: "PLdddddddddd", title: "One more", count: 2 }] } }),
+    "/api/videos": () => { fetched++; return { json: { playlistTitle: "One more", next: "", total: 0, videos: [] } }; } }, phone);
+  await page.click(".add-playlist");
+  const why = () => page.locator("#playlistError").filter({ hasText: "50 playlists" }).waitFor();
+  await page.fill("#playlistLink", "PLzzzzzzzzzz");
+  await page.click("#playlistSubmit");
+  await why();
+  await page.locator("#playlistError").evaluate((n) => { n.textContent = ""; });
+  await page.click("#playlistPick");
+  await page.click('button[aria-label="Add One more"]');
+  await why();
+  assert.deepEqual([fetched, server.puts], [0, 0]);
+});
+
+test("empty Watch later and History pages say they sync between devices", async (t) => {
+  const page = await open(t, "#tube/later");
+  await page.getByText("synced between your devices").waitFor();
+  assert.match(await page.textContent("#atBody"), /Nothing saved yet/);
+  await page.evaluate(() => { location.hash = "#tube/history"; });
+  await page.getByText("Videos you watch show up here, synced between your devices.").waitFor();
+});
+
+test("each card shows its date once", async (t) => {
+  const dated = videos.slice(0, 40).map((v, i) => ({ ...v, title: `clip number ${i}` })).map((v, i) => i < 20 ? { ...v, title: `2019-03-15 ${v.title}` } : v);
+  const page = await open(t, "#all", { "/api/library": () => ({ json: { ...library, videos: dated } }) });
+  await page.waitForSelector("#results .video-wrap");
+  const once = async (cards) => {
+    const texts = await page.locator(cards).allInnerTexts();
+    assert.ok(texts.some((text) => text.includes("15 Mar 2019")));
+    for (const text of texts) assert.ok(text.split("15 Mar 2019").length <= 2, text);
+  };
+  await once("#results .video-wrap");
+  await page.evaluate(() => { location.hash = "#tube"; });
+  await page.waitForSelector("#atBody .at-wrap");
+  await once("#atBody .at-wrap");
+});
+
+test("Settings imports playlists and adds to what is already there", async (t) => {
+  const server = versioned({ ...library, playlists: [lists[0]] });
+  let restored;
+  const page = await open(t, "", {
+    "/settings": () => ({ contentType: "text/html", body: readFileSync(new URL("../public/settings.html", import.meta.url), "utf8") }),
+    "/api/settings": () => ({ json: { connected: true, saved: true, id: "x", redirect: "r" } }),
+    "/api/library": server.route,
+    "/api/activity": (route) => { restored = route.request().url(); return { json: {} }; } });
+  await page.goto(`${ORIGIN}/settings`);
+  await page.click("#backup summary");
+  await page.setInputFiles("#import", { name: "e.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ app: "onthisday", version: 1, playlists: lists, activity: empty() })) });
+  await page.locator("#toast").filter({ hasText: "Imported." }).waitFor();
+  assert.deepEqual(titles(server.library), ["First list", "Second list"]);
+  assert.match(restored, /\?restore$/);
+});

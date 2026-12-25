@@ -16,6 +16,6 @@ export function notice(id, text, { retry, items = [] } = {}) {
 }
 export function paintLimit(cut) {
   const parts = [cut?.videos && `${cut.videos.toLocaleString()} videos`, cut?.playlist && `${cut.playlist.toLocaleString()} playlist videos`].filter(Boolean);
-  notice("limit", parts.length ? `The saved copy holds 10,000 videos per list, so ${parts.join(" and ")} were left out. Other devices will not see them.` : "",
+  notice("limit", parts.length ? `The saved copy holds up to 10,000 videos from your channel, and 10,000 shared by all playlists, so ${parts.join(" and ")} were left out. Other devices will not see them.` : "",
     { items: cut?.examples || [] });
 }

@@ -1,5 +1,6 @@
 // Password gate, Google sign-in (read-only) and a thin YouTube reader.
-// Server storage (KV): encrypted Google keys, the video list, channel details and synced activity.
+// Server storage: KV holds the encrypted Google keys, channel details and a mirror of the video list.
+// The Durable Object holds the video list itself and the synced activity.
 export { ActivityStore } from "./activity-store.js";
 import { upgrade } from "../public/sync.js";
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -161,16 +162,16 @@ async function shortKinds(url) {
 async function library(req, url, env, jar) {
   if (!env.CONFIG) return json({ error: "Storage (KV) is not set up." }, 503);
   if (!env.ACTIVITY) return json({ error: "Storage is not set up." }, 503);
-  const { since } = await store(env); // when signing out last deleted everything
   if (req.method !== "PUT") {
-    const found = upgrade(JSON.parse(await env.CONFIG.get("library") || "null"));
-    return json(since ? { ...(found || { playlist: "", syncedAt: 0, fullAt: 0, videos: [], playlists: [] }), since } : found);
+    const { text, rev, since } = await store(env, "GET", null, "library");
+    const found = upgrade(JSON.parse(text || "null"));
+    if (!since) return json(found && { ...found, rev });
+    return json({ ...(found || { playlist: "", syncedAt: 0, fullAt: 0, videos: [], playlists: [] }), rev, since });
   }
   if (req.headers.get("Origin") !== url.origin) return json({ error: "Blocked." }, 403);
   if (!(await unseal(await config(env), jar["__Host-yt"] || ""))) return json({ error: "signin" }, 401);
   const body = await req.json().catch(() => null);
   if (typeof body?.playlist !== "string" || !Array.isArray(body.videos)) return json({ error: "Bad library." }, 400);
-  if (since && body.since !== since) return json({ error: "Saved data was deleted by signing out. Reload this page." }, 409);
   // Each list is capped. `cut` records what was left out, so the page can say so.
   const LIMIT = 10000, cut = { videos: 0, playlist: 0, examples: [] };
   const clean = (list, limit) => list.slice(0, limit).map((v) => ({
@@ -184,7 +185,9 @@ async function library(req, url, env, jar) {
   leftOut(body.videos, LIMIT);
   // All playlists share one 10,000 budget, which keeps the saved value well within KV's size limit.
   let room = LIMIT;
-  const playlists = (upgrade(body).playlists || []).filter((p) => p?.id).slice(0, 50).map((p) => {
+  const given = (upgrade(body).playlists || []).filter((p) => p?.id);
+  if (given.length > 50) return json({ error: "You can have up to 50 playlists. Remove one first." }, 400);
+  const playlists = given.map((p) => {
     const list = Array.isArray(p.videos) ? p.videos : [], videos = clean(list, room);
     const missing = list.length - videos.length + (Number(p.cut) || 0);
     leftOut(list, room);
@@ -199,8 +202,13 @@ async function library(req, url, env, jar) {
   if ((cut.videos || cut.playlist) && !cut.examples.length && Array.isArray(body.cut?.examples))
     cut.examples = body.cut.examples.slice(0, 20).map((t) => String(t).slice(0, 200));
   const left = cut.videos || cut.playlist ? { cut } : {};
-  await env.CONFIG.put("library", JSON.stringify({ ...stored, ...left }));
-  return json({ ok: true, ...left });
+  const text = JSON.stringify({ ...stored, ...left });
+  const saved = await store(env, "PUT", { text, base: Number(body.base) || 0, since: body.since }, "library");
+  if (saved.error === "deleted") return json({ error: "Saved data was deleted by signing out. Reload this page." }, 409);
+  if (saved.error) return json({ error: saved.error }, 409);
+  // A mirror only, so that going back to older code still finds a list.
+  await env.CONFIG.put("library", text).catch(() => {});
+  return json({ ok: true, rev: saved.rev, ...left });
 }
 
 // Watch history, likes, Watch later and resume positions. Changes are merged by time, never overwritten.
