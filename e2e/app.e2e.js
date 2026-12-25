@@ -518,3 +518,19 @@ test("phone: search keeps the chosen year while typing, and forgives a small typ
   await page.getByText("Showing close matches").waitFor();
   assert.ok(await rows(page) > 0);
 });
+
+for (const [name, screen] of [["portrait", { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }], ["landscape", landscape]])
+  test(`phone ${name}: the calendar year view shows 12 months, rings today, and opens a month`, async (t) => {
+    const page = await open(t, "#tube/calendar/2024-03", {}, screen);
+    await page.click('button:text-is("Year view")');
+    await page.waitForSelector(".year-grid button");
+    assert.match(page.url(), /#tube\/calendar\/2024$/);
+    assert.equal(await page.locator(".year-grid button").count(), 12);
+    assert.equal(await page.locator(".year-grid i.now").count(), 1);
+    assert.ok(await page.locator(".year-grid i:is(.heat-1,.heat-2,.heat-3)").count() > 0);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.screenshot({ path: `/tmp/year-${screen.viewport.width}.png` });
+    await page.click('.year-grid button[aria-label^="March"]');
+    assert.match(page.url(), /2024-03$/);
+    await page.screenshot({ path: `/tmp/month-${screen.viewport.width}.png` });
+  });

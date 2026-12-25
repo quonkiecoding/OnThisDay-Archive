@@ -118,7 +118,7 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 - [x] **56** A full Liked videos page. — done: `#tube/liked`, in the sidebar and from You ("View all").
 - [x] **59** Shuffle for playlists and On this day. — done: "Shuffle" on a playlist and "Shuffle these" on On this day; the order lasts for the tab.
 - [x] **58** Filter search by year and tolerate small typos. — done: the Year filter now holds while you type; a one-letter typo shows close matches when nothing matches exactly.
-- [ ] **57** Calendar year view as a heatmap, with today marked.
+- [x] **57** Calendar year view as a heatmap, with today marked. — done: "Year view" in Calendar (`#tube/calendar/2024`); today’s day and month is ringed in any year.
 - [ ] **55** Pick playlists from your channel, read-only, with an Add button.
 
 ## Last

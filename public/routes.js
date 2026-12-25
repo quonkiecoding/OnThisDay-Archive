@@ -40,7 +40,7 @@ function parseTubeHash(h = location.hash) {
   const home = h.match(/^#tube(?:\/y\/(\d{4})(?:\/(\d{2}))?)?$/);
   if (home) return { view: "at", year: home[1] || "", month: home[2] || "" };
   if (h === "#tube/you") return { view: "at-you" };
-  const cal = h.match(/^#tube\/calendar(?:\/(\d{4}-\d{2}))?$/);
+  const cal = h.match(/^#tube\/calendar(?:\/(\d{4}(?:-\d{2})?))?$/);
   if (cal) return { view: "at-cal", month: cal[1] || "" };
   if (h === "#tube/history") return { view: "at-history" };
   if (h === "#tube/later") return { view: "at-later" };

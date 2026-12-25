@@ -761,3 +761,13 @@ a,button,summary,select{transition:background-color .15s,color .15s,filter .15s,
 .lab-player iframe{width:100%;aspect-ratio:16/9;border:0;margin-top:12px}
 .lab-probe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .day-shuffle{min-height:44px;margin-bottom:var(--s3)}
+.cal-head{flex-wrap:wrap}.cal-head .pill,.cal-head select{min-height:44px}
+.cal-year{max-width:900px;margin-inline:auto}
+.year-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s3)}
+.year-grid button{padding:var(--s2);border:0;border-radius:var(--r2);background:var(--chip);color:var(--text);cursor:pointer;text-align:left;align-self:start}
+.year-grid span{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-top:var(--s2)}
+.year-grid i,.year-grid u{aspect-ratio:1;border-radius:2px}
+.year-grid i{background:#8884}
+.year-grid i.heat-1{background:#5c1a28}.year-grid i.heat-2{background:#97152f}.year-grid i.heat-3{background:#d9002b}
+[data-theme=light] .year-grid i.heat-1{background:#ffd0d8}[data-theme=light] .year-grid i.heat-2{background:#ff99a9}[data-theme=light] .year-grid i.heat-3{background:#c40027}
+.year-grid i.now{box-shadow:0 0 0 2px var(--text)}

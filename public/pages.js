@@ -41,11 +41,32 @@ export function renderYou(body) {
     el("button", { className: "pill main add-playlist", type: "button", textContent: "Add a playlist", onclick: () => showPlaylistModal() })));
 }
 
+const heat = (n) => `heat-${n > 6 ? 3 : n > 2 ? 2 : n ? 1 : 0}`;
+// A year at a glance. Today's day and month is ringed in whichever year is shown.
+function renderYear(body, year, counts, dates) {
+  const now = new Date(), two = (n) => String(n).padStart(2, "0"), todayMd = `${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  const years = [...new Set([year, ...dates.map((d) => d.slice(0, 4))])].sort().reverse();
+  const jump = el("select", { "aria-label": "Year", onchange: (e) => showMonth(e.target.value) }, ...years.map((y) => new Option(y, y, false, y === year)));
+  const months = MONTHS.map((name, m) => {
+    const lead = (new Date(Date.UTC(+year, m, 1)).getUTCDay() + 6) % 7, length = new Date(Date.UTC(+year, m + 1, 0)).getUTCDate();
+    let total = 0;
+    const days = Array.from({ length }, (_, i) => {
+      const md = `${two(m + 1)}-${two(i + 1)}`, n = counts.get(`${year}-${md}`) || 0;
+      total += n;
+      return el("i", { className: `${heat(n)}${md === todayMd ? " now" : ""}` });
+    });
+    return el("button", { type: "button", "aria-label": `${name} ${year}: ${total} video${total === 1 ? "" : "s"}`, onclick: () => showMonth(`${year}-${two(m + 1)}`) },
+      el("b", { textContent: name }), el("span", {}, ...Array.from({ length: lead }, () => el("u")), ...days));
+  });
+  body.replaceChildren(el("div", { className: "cal-year" }, el("div", { className: "cal-head" }, jump), el("div", { className: "year-grid" }, ...months)));
+}
+
 export function renderCalendar(body) {
   const counts = new Map();
   for (const v of videos) if (v.date) counts.set(v.date, (counts.get(v.date) || 0) + 1);
   const dates = [...counts.keys()].sort();
   if (!dates.length) return body.replaceChildren(atEmpty("No dated videos", "The calendar uses the dates in your video titles.", PLAY_PATH));
+  if (/^\d{4}$/.test(state.calMonth)) return renderYear(body, state.calMonth, counts, dates);
   const month = state.calMonth || dates.at(-1).slice(0, 7);
   const [y, m] = month.split("-").map(Number);
   const iso = (year, mon, day = 1) => `${year}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -59,12 +80,13 @@ export function renderCalendar(body) {
   const days = Array.from({ length }, (_, i) => {
     const date = iso(y, m, i + 1), n = counts.get(date) || 0;
     const today = date === iso(new Date().getFullYear(), new Date().getMonth() + 1, new Date().getDate());
-    return el("button", { type: "button", "aria-current": today ? "date" : "false", className: `heat-${n > 6 ? 3 : n > 2 ? 2 : n ? 1 : 0}`, disabled: !n,
+    return el("button", { type: "button", "aria-current": today ? "date" : "false", className: heat(n), disabled: !n,
       "aria-label": `${i + 1} ${MONTHS[m - 1]} ${y}: ${n} video${n === 1 ? "" : "s"}`, onclick: () => openDay(date) },
       el("b", { textContent: i + 1 }), n ? el("small", { textContent: n }) : null);
   });
   body.replaceChildren(el("div", { className: "calendar" },
-    el("div", { className: "cal-head" }, step(-1, "Previous", month <= dates[0].slice(0, 7)), jump, step(1, "Next", month >= dates.at(-1).slice(0, 7))),
+    el("div", { className: "cal-head" }, step(-1, "Previous", month <= dates[0].slice(0, 7)), jump, step(1, "Next", month >= dates.at(-1).slice(0, 7)),
+      el("button", { className: "pill", type: "button", textContent: "Year view", onclick: () => showMonth(String(y)) })),
     el("div", { className: "cal-grid" }, ..."Mon Tue Wed Thu Fri Sat Sun".split(" ").map((d) => el("span", { textContent: d })),
       ...Array.from({ length: lead }, () => el("i")), ...days)));
 }
