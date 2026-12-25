@@ -475,3 +475,14 @@ for (const [device, screen] of [["pc", { viewport: { width: 1280, height: 800 } 
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.screenshot({ path: `/tmp/lab-${device}.png` });
   });
+
+test("phone: the Liked videos page lists every like, newest first", async (t) => {
+  const likes = Object.fromEntries(videos.slice(0, 40).map((v, i) => [v.id, [100 + i, 1]]));
+  const page = await open(t, "#tube/you", { "/api/activity": () => ({ json: { r: likes } }) }, phone);
+  await page.locator('section:has(h2:text("Liked videos")) button:text-is("View all")').click();
+  await page.waitForSelector("#atBody .at-grid .card-more");
+  assert.match(page.url(), /#tube\/liked$/);
+  assert.match(await page.locator("#atBody .card-more").first().getAttribute("aria-label"), /clip 39$/);
+  await page.reload();
+  await page.getByRole("heading", { name: "Liked videos" }).waitFor();
+});

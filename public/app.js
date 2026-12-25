@@ -15,7 +15,7 @@ import { addHistory, historyItems, laterIds, liked, refreshActivity, watchHistor
 import { ago, atCard, atEmpty, avatarContent, renderTubeSkeleton, shelfSection, shortCard } from "./cards.js";
 import { relate, renderWatch } from "./watch.js";
 import { renderShortsView, shortStep } from "./shorts.js";
-import { renderHistory, renderLater } from "./lists.js";
+import { renderHistory, renderLater, renderLiked } from "./lists.js";
 import { renderArchive } from "./archive.js";
 import { api } from "./api.js";
 import { mount, queueCards } from "./batch.js";
@@ -109,7 +109,7 @@ function pickDay(raw) {
 
 // ======================= ArchiveTube (YouTube-style category) =======================
 // Everything here is client-side and read-only: watch history and likes live in localStorage only.
-const TUBE_VIEWS = new Set(["at", "at-watch", "at-shorts", "at-history", "at-later", "at-you", "at-cal"]);
+const TUBE_VIEWS = new Set(["at", "at-watch", "at-shorts", "at-history", "at-later", "at-liked", "at-you", "at-cal"]);
 const SEED_KEY = "archivetube.seed", GROUP_KEY = "onthisday.groups.v1";
 export const isTubeView = () => TUBE_VIEWS.has(state.view);
 export const AT_BATCH = 8;
@@ -222,7 +222,7 @@ function moreTube() {
 const booting = () => loading && !videos.length && !saved;
 const currentTubeKey = () => JSON.stringify([state.view, state.atChip, atShown, dataVersion, connected, booting(),
   watchHistory.map((h) => h.id), seed, state.view === "at" ? [columns(), state.homeYear, state.homeMonth] : 0, state.calMonth,
-  state.view === "at-later" || state.view === "at-you" ? [laterIds(), [...liked], playlists().map((p) => [p.id, p.syncedAt])] : 0]);
+  ["at-later", "at-liked", "at-you"].includes(state.view) ? [laterIds(), [...liked], playlists().map((p) => [p.id, p.syncedAt])] : 0]);
 
 function renderTube() {
   const view = state.view, body = $("#atBody");
@@ -245,6 +245,7 @@ function renderTube() {
   else if (view === "at-shorts") renderShortsView(body);
   else if (view === "at-history") renderHistory(body);
   else if (view === "at-later") renderLater(body);
+  else if (view === "at-liked") renderLiked(body);
   else if (view === "at-you") renderYou(body);
   else if (view === "at-cal") renderCalendar(body);
   else renderHome(body);
@@ -306,7 +307,7 @@ function renderHome(body) {
   } else { grid.setAttribute("data-more", ""); grid.append(...rest.map((v) => atCard(v))); }
 }
 
-const PAGE_NAMES = { at: "Home", "at-shorts": "Shorts", "at-history": "Watch history", "at-later": "Watch later", "at-you": "You", "at-cal": "Calendar", day: "On this day",
+const PAGE_NAMES = { at: "Home", "at-shorts": "Shorts", "at-history": "Watch history", "at-later": "Watch later", "at-liked": "Liked videos", "at-you": "You", "at-cal": "Calendar", day: "On this day",
   all: "All videos", dates: "Dates", short: "Short videos", long: "Long format", undated: "No date", playlist: "Playlist", search: "Search" };
 function paintTitle() {
   const id = state.view === "at-watch" ? state.atId : state.view === "at-shorts" ? state.shortId : "";
@@ -336,7 +337,7 @@ function draw() {
     b.setAttribute("aria-pressed", String(b.dataset.view === state.view));
   for (const b of document.querySelectorAll("[data-sort],[data-layout]"))
     b.setAttribute("aria-pressed", String(b.dataset.sort === state.sort || b.dataset.layout === state.layout));
-  const AT = { home: "at", shorts: "at-shorts", history: "at-history", later: "at-later", you: "at-you", calendar: "at-cal" };
+  const AT = { home: "at", shorts: "at-shorts", history: "at-history", later: "at-later", liked: "at-liked", you: "at-you", calendar: "at-cal" };
   for (const b of document.querySelectorAll("[data-at]"))
     b.setAttribute("aria-pressed", String(state.view === AT[b.dataset.at]));
   $("#archiveTube").hidden = !inTube;
@@ -482,6 +483,7 @@ for (const b of document.querySelectorAll("[data-at]"))
   b.onclick = () => {
     if (b.dataset.at === "home") { if (state.view === "at") reshuffle(); $("#search").value = ""; tubeRoute("at", { chip: "all" }); }
     else if (b.dataset.at === "later") tubeRoute("at-later");
+    else if (b.dataset.at === "liked") tubeRoute("at-liked");
     else if (b.dataset.at === "shorts") tubeRoute("at-shorts");
     else if (b.dataset.at === "history") tubeRoute("at-history");
     else if (b.dataset.at === "you") tubeRoute("at-you");

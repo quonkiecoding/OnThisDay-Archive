@@ -29,6 +29,7 @@ export function tubeHash() {
   if (state.view === "at-shorts") return state.shortId ? `#tube/shorts/${encodeURIComponent(state.shortId)}` : "#tube/shorts";
   if (state.view === "at-history") return "#tube/history";
   if (state.view === "at-later") return "#tube/later";
+  if (state.view === "at-liked") return "#tube/liked";
   if (state.view === "picked") return `#date/${state.picked}`;
   if (state.view === "search") return `#search/${encodeURIComponent(searchQ())}`;
   return state.view === "day" ? "" : `#${state.view}`;
@@ -43,6 +44,7 @@ function parseTubeHash(h = location.hash) {
   if (cal) return { view: "at-cal", month: cal[1] || "" };
   if (h === "#tube/history") return { view: "at-history" };
   if (h === "#tube/later") return { view: "at-later" };
+  if (h === "#tube/liked") return { view: "at-liked" };
   // Old Shorts links open as regular videos.
   if (h === "#tube/shorts") return { view: "at" };
   if (h.startsWith("#tube/shorts/")) return { view: "at-watch", id: decodeURIComponent(h.slice("#tube/shorts/".length)), list: "" };

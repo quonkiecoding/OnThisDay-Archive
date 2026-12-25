@@ -36,7 +36,7 @@ export function renderYou(body) {
   };
   shelf("History", HISTORY_PATH, historyItems().map((x) => x.v), "Videos you watch show up here.", () => tubeRoute("at-history"));
   shelf("Watch later", SAVE_PATH, laterIds().map(findVideo).filter(Boolean), "Press Save on a video to keep it here.", () => tubeRoute("at-later"));
-  shelf("Liked videos", THUMB_UP, [...liked].map(findVideo).filter(Boolean), "Videos you like show up here.");
+  shelf("Liked videos", THUMB_UP, [...liked].map(findVideo).filter(Boolean), "Videos you like show up here.", () => tubeRoute("at-liked"));
   body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: "Playlists" }), playlistCards(),
     el("button", { className: "pill main add-playlist", type: "button", textContent: "Add a playlist", onclick: () => showPlaylistModal() })));
 }

@@ -115,7 +115,7 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 
 ## Phase 7: Features (only when everything above is done or `[!]`)
 
-- [ ] **56** A full Liked videos page.
+- [x] **56** A full Liked videos page. — done: `#tube/liked`, in the sidebar and from You ("View all").
 - [ ] **59** Shuffle for playlists and On this day.
 - [ ] **58** Filter search by year and tolerate small typos.
 - [ ] **57** Calendar year view as a heatmap, with today marked.

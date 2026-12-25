@@ -1,7 +1,7 @@
 import { isYouTubeShort } from "./videos.js";
 import { clock, el, toast } from "./dom.js";
-import { CLOSE_PATH, HISTORY_PATH, SHORTS_PATH, svgIcon } from "./icons.js";
-import { clearHistory, historyItems, laterIds, removeHistory } from "./activity.js";
+import { CLOSE_PATH, HISTORY_PATH, SHORTS_PATH, THUMB_UP, svgIcon } from "./icons.js";
+import { clearHistory, historyItems, laterIds, liked, removeHistory } from "./activity.js";
 import { atCard, atEmpty, openWatchHandler, shelfSection, shortCard, thumbImg, withMenu } from "./cards.js";
 import { mount, queueCards } from "./batch.js";
 import { channel, findVideo, fmtDate, relTime, render, saved, show, thumbOf, videos, youtubeHref } from "./app.js";
@@ -12,6 +12,14 @@ export function renderLater(body) {
   const short = list.filter(isYouTubeShort), long = list.filter((v) => !isYouTubeShort(v));
   if (short.length) body.append(shelfSection({ title: "Shorts", icon: SHORTS_PATH, cards: short.map(shortCard) }));
   body.append(queueCards(el("div", { className: "at-grid" }), long, (v) => atCard(v)));
+  mount(body.lastChild, history.state?.rows);
+}
+
+export function renderLiked(body) {
+  body.replaceChildren(el("div", { className: "hist-head" }, el("h1", { textContent: "Liked videos" })));
+  const list = [...liked].map(findVideo).filter(Boolean); // newest like first
+  if (!list.length) return body.append(atEmpty("No liked videos", "Press Like under a video to keep it here.", THUMB_UP));
+  body.append(queueCards(el("div", { className: "at-grid" }), list, (v) => atCard(v)));
   mount(body.lastChild, history.state?.rows);
 }
 
