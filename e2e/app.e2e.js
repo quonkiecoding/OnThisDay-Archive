@@ -534,3 +534,20 @@ for (const [name, screen] of [["portrait", { viewport: { width: 360, height: 740
     assert.match(page.url(), /2024-03$/);
     await page.screenshot({ path: `/tmp/month-${screen.viewport.width}.png` });
   });
+
+test("phone: pick a playlist from your channel and add it", async (t) => {
+  let saved = { ...library, playlists: [lists[0]] };
+  const page = await open(t, "#playlist", {
+    "/api/library": (route) => { if (route.request().method() === "PUT") { saved = route.request().postDataJSON(); return { json: { ok: true } }; } return { json: saved }; },
+    "/api/playlists": () => ({ json: { next: "", playlists: [{ id: lists[0].id, title: "First list", count: 3 }, { id: "PLdddddddddd", title: "Trips with a very long name ".repeat(4), count: 2 }] } }),
+    "/api/videos": () => ({ json: { playlistTitle: "Trips", next: "", total: 2, videos: videos.slice(10, 12) } }),
+  }, phone);
+  await page.click(".add-playlist");
+  await page.click("#playlistPick");
+  assert.ok(await page.locator('button[aria-label="Added First list"]').isDisabled());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: "/tmp/pick.png" });
+  await page.click('button[aria-label^="Add Trips"]');
+  await page.waitForFunction(() => location.hash === "#playlist/PLdddddddddd");
+  assert.deepEqual(saved.playlists.map((p) => p.title), ["First list", "Trips"]);
+});

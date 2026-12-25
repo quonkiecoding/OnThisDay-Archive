@@ -155,6 +155,8 @@
     <form id="playlistForm">
       <label for="playlistLink">Playlist link or ID</label>
       <input id="playlistLink" type="text" placeholder="https://www.youtube.com/playlist?list=PL..." autocomplete="off" required spellcheck="false">
+      <button type="button" id="playlistPick">Pick from your channel</button>
+      <ul id="playlistChoices" class="playlist-choices"></ul>
       <p id="playlistError" class="modal-err" role="alert"></p>
       <div class="modal-actions"><button type="button" id="playlistDismiss">Cancel</button><button type="submit" class="main" id="playlistSubmit">Sync playlist</button></div>
     </form>

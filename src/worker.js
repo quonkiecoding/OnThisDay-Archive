@@ -106,6 +106,14 @@ async function videoPage(url, token) {
   });
 }
 
+// The channel's own playlists, to pick from. Read-only: 1 quota unit per 50.
+async function channelPlaylists(url, token) {
+  const page = await youtube("playlists", { part: "snippet,contentDetails", mine: "true", maxResults: "50",
+    pageToken: url.searchParams.get("pageToken") || "" }, token);
+  return json({ next: page.nextPageToken || "", playlists: (page.items || []).map((p) => (
+    { id: p.id, title: p.snippet?.title || "", count: p.contentDetails?.itemCount || 0 })) });
+}
+
 // Video lengths, only for the ids the browser doesn't have saved. 1 quota unit per 50.
 async function videoLengths(url, token) {
   const ids = (url.searchParams.get("ids") || "").split(",").filter(Boolean).slice(0, 50);
@@ -320,13 +328,13 @@ async function handle(req, env) {
       return redirect("/", cookie("yt", "", 0));
     }
     if (path === "/api/channel") return channel(env, jar);
-    if (path === "/api/videos" || path === "/api/lengths" || path === "/api/video") {
+    if (path === "/api/videos" || path === "/api/lengths" || path === "/api/video" || path === "/api/playlists") {
       const refresh = await unseal(env, jar["__Host-yt"] || "");
       if (!refresh) return json({ error: "signin" }, 401);
       try {
         const auth = await google({ grant_type: "refresh_token", refresh_token: refresh }, env);
         if (!auth) return json({ error: "signin" }, 401);
-        return await ({ "/api/videos": videoPage, "/api/lengths": videoLengths, "/api/video": videoDetails })[path](url, auth.access_token);
+        return await ({ "/api/videos": videoPage, "/api/lengths": videoLengths, "/api/video": videoDetails, "/api/playlists": channelPlaylists })[path](url, auth.access_token);
       }
       catch (e) { return json({ error: e.message }, 502); }
     }

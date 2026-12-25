@@ -2,10 +2,10 @@
 import { seconds } from "./dates.js";
 import { SHUFFLE, keepShuffle, mixed, savedShuffle } from "./shuffle.js";
 import { closePopup, openPopup } from "./popup.js";
-import { $, toast } from "./dom.js";
+import { $, el, toast } from "./dom.js";
 import { api } from "./api.js";
 import { notice } from "./notices.js";
-import { failed, findVideo, putLibrary, queue, render, saved, setAccount, setSaved, setStatus, show, state, videos } from "./app.js";
+import { connected, failed, findVideo, putLibrary, queue, render, saved, setAccount, setSaved, setStatus, show, state, videos } from "./app.js";
 import { go, openPlaylist, tubeRoute } from "./routes.js";
 export const playlists = () => saved?.playlists || [];
 function shuffledList() {
@@ -33,12 +33,41 @@ function playlistId(input) {
 export function showPlaylistModal() {
   $("#playlistLink").value = "";
   $("#playlistError").textContent = "";
+  $("#playlistChoices").replaceChildren();
+  $("#playlistPick").hidden = !connected;
+  $("#playlistPick").disabled = false;
   const opener = document.activeElement;
   $("#playlistModal").hidden = false;
   openPopup($("#playlistModal .modal-card"), opener, () => { $("#playlistModal").hidden = true; });
   $("#playlistLink").focus();
 }
 export const closePlaylistModal = () => { closePopup(true, $("#playlistModal .modal-card")); };
+
+async function pickFromChannel() {
+  const list = $("#playlistChoices"), button = $("#playlistPick");
+  button.disabled = true;
+  list.replaceChildren(el("li", { textContent: "Loading your playlists…" }));
+  try {
+    const found = [];
+    let pageToken = "";
+    do {
+      const page = await api("/api/playlists", pageToken ? { pageToken } : undefined);
+      found.push(...page.playlists);
+      pageToken = page.next;
+    } while (pageToken);
+    list.replaceChildren(...found.map((p) => {
+      const added = playlists().some((have) => have.id === p.id);
+      return el("li", {}, el("span", { textContent: `${p.title} (${p.count})` }), el("button", { type: "button", disabled: added,
+        textContent: added ? "Added" : "Add", "aria-label": `${added ? "Added" : "Add"} ${p.title}`, onclick: () => syncPlaylist(p.id, true) }));
+    }));
+    if (!found.length) list.replaceChildren(el("li", { textContent: "Your channel has no playlists. Paste a link above." }));
+  } catch (e) {
+    if (e.message === "locked") return location.reload();
+    list.replaceChildren();
+    button.disabled = false;
+    $("#playlistError").textContent = e.message === "signin" ? "Sign in with Google to see your playlists." : `Could not load your playlists: ${e.message}`;
+  }
+}
 
 async function fetchPlaylist(id) {
   const byId = new Map();
@@ -106,6 +135,7 @@ export async function syncPlaylist(id, keepModal = false) {
 export function wirePlaylists() {
   $("#playlistPlay").onclick = () => { const first = queue(state.playlistId)[0]; if (first) tubeRoute("at-watch", { id: first.id, list: state.playlistId }); };
   $("#playlistBack").onclick = () => openPlaylist("");
+  $("#playlistPick").onclick = pickFromChannel;
   $("#playlistShuffle").onclick = () => { const p = playlistOf(state.playlistId); if (p) playShuffled(`Shuffle: ${p.title || "Playlist"}`, p.videos); };
   $("#playlistSync").onclick = () => syncPlaylist(state.playlistId);
   const removePlaylist = async (id = state.playlistId) => {

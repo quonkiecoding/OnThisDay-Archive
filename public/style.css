@@ -771,3 +771,9 @@ a,button,summary,select{transition:background-color .15s,color .15s,filter .15s,
 .year-grid i.heat-1{background:#5c1a28}.year-grid i.heat-2{background:#97152f}.year-grid i.heat-3{background:#d9002b}
 [data-theme=light] .year-grid i.heat-1{background:#ffd0d8}[data-theme=light] .year-grid i.heat-2{background:#ff99a9}[data-theme=light] .year-grid i.heat-3{background:#c40027}
 .year-grid i.now{box-shadow:0 0 0 2px var(--text)}
+.playlist-choices{list-style:none;margin:var(--s2) 0;padding:0;max-height:35vh;overflow:auto}
+.playlist-choices li{display:flex;align-items:center;justify-content:space-between;gap:var(--s2);min-height:44px;overflow-wrap:anywhere}
+.playlist-choices li span{min-width:0}
+#playlistPick,.playlist-choices button{min-height:44px;min-width:64px}
+.modal-card{max-height:calc(100dvh - 32px);overflow:auto}
+.cal-year .cal-head{justify-content:flex-start}.cal-year .cal-head select{align-self:flex-start;width:auto}
