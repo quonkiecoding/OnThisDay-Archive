@@ -5,7 +5,8 @@ import { ago, atEmpty, groups, order, tiles } from "./cards.js";
 import { PLAY_PATH } from "./icons.js";
 import { playlistCards } from "./pages.js";
 import { mount } from "./batch.js";
-import { MONTHS, currentArchiveIds, dataVersion, loading, playlistBusy, playlistOf, playlists, saved, show, showPlaylistModal, state, status, today, videos } from "./app.js";
+import { MONTHS, currentArchiveIds, dataVersion, loading, saved, show, state, status, today, videos } from "./app.js";
+import { playlistBusy, playlistOf, playlists, showPlaylistModal } from "./playlists.js";
 // Short videos / Long format: dated by year (and month for "All videos"), plus undated at the end.
 function yearSections(out, list, byMonth, tag) {
   const byYear = groups(list.filter((v) => v.date), (v) => v.date.slice(0, 4));

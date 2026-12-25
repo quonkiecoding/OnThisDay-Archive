@@ -4,7 +4,9 @@ import { HISTORY_PATH, PLAY_PATH, SAVE_PATH, THUMB_UP, svgIcon } from "./icons.j
 import { historyItems, laterIds, liked } from "./activity.js";
 import { syncStatus } from "./store.js";
 import { atCard, atEmpty, shelfSection, thumbImg } from "./cards.js";
-import { MONTHS, findVideo, openDay, openPlaylist, playlists, showMonth, showPlaylistModal, state, thumbOf, tubeRoute, videos } from "./app.js";
+import { MONTHS, findVideo, state, thumbOf, videos } from "./app.js";
+import { openDay, openPlaylist, showMonth, tubeRoute } from "./routes.js";
+import { playlists, showPlaylistModal } from "./playlists.js";
 
 function paintSync(line) {
   const { at, error } = syncStatus();

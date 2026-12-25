@@ -4,7 +4,8 @@ import { clock, el } from "./dom.js";
 import { CHEV_LEFT, CHEV_RIGHT, svgIcon } from "./icons.js";
 import { laterIds, toggleLater, watchHistory } from "./activity.js";
 import { queueCards } from "./batch.js";
-import { AT_BATCH, channel, copyLink, currentPlaylistIds, fmtDate, now, openWatch, render, shortHref, shortThumbOf, state, thumbFallback, thumbOf, today, tubeRoute, videos, youtubeHref } from "./app.js";
+import { AT_BATCH, channel, copyLink, currentPlaylistIds, fmtDate, now, render, shortHref, shortThumbOf, state, thumbFallback, thumbOf, today, videos, youtubeHref } from "./app.js";
+import { openWatch, tubeRoute } from "./routes.js";
 // The saved API links are 320px. hqdefault is 480px with bars that the 16:9 box crops away.
 export function thumbImg(src, sizes = "(max-width: 700px) 100vw, 360px") {
   const img = el("img", { alt: "", loading: "lazy", decoding: "async" });

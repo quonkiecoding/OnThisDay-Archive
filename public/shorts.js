@@ -3,7 +3,8 @@ import { CHEV_LEFT, CHEV_RIGHT, MUTED_PATH, OPEN_PATH, PAUSE_PATH, PLAY_PATH, SO
 import { addHistory, disliked, laterIds, liked, toggleLater, toggleReaction } from "./activity.js";
 import { atAvatar, atEmpty, skelWatcher } from "./cards.js";
 import { failPanel, noControlsPanel, likelyBlocked, privatePanel, rememberTry, youtubeApi } from "./player.js";
-import { ALLOW, channel, copyLink, embedUrl, fmtDate, loading, now, shortHref, shortThumbOf, shortsFeed, state, thumbFallback, tubeHash, tubeRoute, videos } from "./app.js";
+import { ALLOW, channel, copyLink, embedUrl, fmtDate, loading, now, shortHref, shortThumbOf, shortsFeed, state, thumbFallback, videos } from "./app.js";
+import { tubeHash, tubeRoute } from "./routes.js";
 let muted = false; // the Sound choice, kept from one Short to the next
 // The app's own controls. A layer over the player takes every touch, so a swipe always scrolls the feed.
 // Only the Short on screen has a player: several at once broke autoplay on phones.

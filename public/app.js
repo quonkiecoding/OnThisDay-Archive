@@ -1,4 +1,6 @@
-import { formatUserDate, matchVideo, parseUserDate, seconds, titleDate } from "./dates.js";
+import { applyAddress, go, onBack, openWatch, restorePlace, tubeRoute, savePlace } from "./routes.js";
+import { closePlaylistModal, playlistOf, playlists, showPlaylistModal, syncPlaylist, wirePlaylists } from "./playlists.js";
+import { formatUserDate, matchVideo, parseUserDate, titleDate } from "./dates.js";
 import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck, rankSuggestions } from "./videos.js";
 import { createDock, paintProgress, step } from "./player.js";
 import { sync, syncDue, upgrade } from "./sync.js";
@@ -25,7 +27,7 @@ export let today = isoDay(now);
 export const state = { view: "day", sort: "date", layout: "grid", picked: "",
   shortScope: "day", longScope: "day", shortMax: SHORT_MAX, longMin: LONG_MIN,
   playingId: null, playingShort: null, list: "", playlistId: "", homeYear: "", homeMonth: "", calMonth: "", shortsObserver: null, atChip: "all", upChip: "all", atId: null, shortId: null };
-export let videos = [], saved = null, loading = false, status = "", connected = false, playlistBusy = false;
+export let videos = [], saved = null, loading = false, status = "", connected = false;
 const FILTER_KEY = "onthisday.filters.v1", CHAN_KEY = "onthisday.channel.v1";
 try {
   const kept = JSON.parse(localStorage.getItem(FILTER_KEY) || "{}");
@@ -35,14 +37,6 @@ const keepFilters = () => writeLS(FILTER_KEY, { sort: state.sort, layout: state.
 export let channel = { title: "OnThisDay", avatar: "" };
 try { channel = { ...channel, ...JSON.parse(localStorage.getItem(CHAN_KEY) || "{}") }; } catch {}
 export let currentPlaylistIds = new Set(), currentArchiveIds = new Set();
-// Every video opens on the same watch page. From the Playlists view it keeps the playlist as its queue.
-export function openWatch(v) {
-  const list = state.view === "playlist" ? state.playlistId : "";
-  if (!list && isYouTubeShort(v)) tubeRoute("at-shorts", { id: v.id });
-  else tubeRoute("at-watch", { id: v.id, list });
-}
-export const playlists = () => saved?.playlists || [];
-export const playlistOf = (id) => playlists().find((p) => p.id === id) || (id === "*" ? playlists()[0] : undefined); // "*": old links
 export const queue = (id = dockList) => playlistOf(id)?.videos || [];
 export function findVideo(id) {
   const own = videos.find((v) => v.id === id);
@@ -50,14 +44,6 @@ export function findVideo(id) {
   const other = playlists().flatMap((p) => p.videos).find((v) => v.id === id);
   return other && { ...other, date: titleDate(other.title) };
 }
-export const openPlaylist = (id) => go({ view: "playlist", playlistId: id });
-export function openDay(iso) { state.year = ""; $("#pick").value = formatUserDate(iso); go({ view: "picked", picked: iso }); }
-export function showMonth(month) {
-  state.calMonth = month;
-  history.replaceState(history.state, "", address());
-  tubeKey = ""; render();
-}
-
 // 9 to 12: one player, with next and previous, autoplay and a miniplayer.
 export const AUTO_KEY = "onthisday.autoplay";
 export let dockList = "", trail = [];
@@ -124,7 +110,7 @@ function pickDay(raw) {
 // Everything here is client-side and read-only: watch history and likes live in localStorage only.
 const TUBE_VIEWS = new Set(["at", "at-watch", "at-shorts", "at-history", "at-later", "at-you", "at-cal"]);
 const SEED_KEY = "archivetube.seed", GROUP_KEY = "onthisday.groups.v1";
-const isTubeView = () => TUBE_VIEWS.has(state.view);
+export const isTubeView = () => TUBE_VIEWS.has(state.view);
 export const AT_BATCH = 8;
 const MONTHS_SHORT = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 // Shuffle: the same order until you ask for a new one, so a reload or sync never reorders the page.
@@ -143,6 +129,8 @@ export function random(text) {
 const mix = (list) => list.map((v, i) => [i / list.length * 0.6 + random(v.id), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 export const details = new Map(); // descriptions already read in this page
 export let atShown = AT_BATCH, tubeKey = "", dataVersion = 0, dataSig = "", barDoneTimer = 0, barHideTimer = 0;
+export const setTubeKey = (key) => { tubeKey = key; }, setAtShown = (n) => { atShown = n; };
+export const setStatus = (text) => { status = text; }, setSaved = (library) => { saved = library; };
 
 const ytHref = (v) => `https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}`;
 export const shortHref = (v) => `https://www.youtube.com/shorts/${encodeURIComponent(v.id)}`;
@@ -156,7 +144,7 @@ export const thumbFallback = (v) => (e) => {
 };
 export const embedUrl = (id, extra = "") => `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0${extra}`;
 export const ALLOW = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-const searchQ = () => $("#search").value.trim();
+export const searchQ = () => $("#search").value.trim();
 const byNewest = (a, b) => (!a.date - !b.date) || b.date.localeCompare(a.date) || a.title.localeCompare(b.title, "en", { numeric: true });
 // Home's video grid keeps every regular upload (including short-duration ones); only real YouTube Shorts move to Shorts.
 export const regularFeed = () => videos.filter((v) => !isYouTubeShort(v)).sort(byNewest);
@@ -187,7 +175,7 @@ export async function copyLink(url) {
 }
 
 // Red YouTube-style loading bar under the top edge.
-function ytBar(ms = 420) {
+export function ytBar(ms = 420) {
   const bar = $("#ytProgress");
   clearTimeout(barDoneTimer); clearTimeout(barHideTimer);
   bar.classList.remove("on", "done");
@@ -197,100 +185,6 @@ function ytBar(ms = 420) {
     bar.classList.add("done");
     barHideTimer = setTimeout(() => bar.classList.remove("on", "done"), 280);
   }, Math.max(120, ms));
-}
-
-// ArchiveTube routes, mirrored in the URL hash so Back/Forward work.
-export function tubeHash() {
-  if (state.view === "at") return state.homeYear ? `#tube/y/${state.homeYear}${state.homeMonth ? `/${state.homeMonth}` : ""}` : "#tube";
-  if (state.view === "at-you") return "#tube/you";
-  if (state.view === "at-cal") return `#tube/calendar${state.calMonth ? `/${state.calMonth}` : ""}`;
-  if (state.view === "playlist" && state.playlistId) return `#playlist/${encodeURIComponent(state.playlistId)}`;
-  if (state.view === "at-watch") return `#tube/watch/${encodeURIComponent(state.atId || "")}${state.list ? `/list/${encodeURIComponent(state.list)}` : ""}`;
-  if (state.view === "at-shorts") return state.shortId ? `#tube/shorts/${encodeURIComponent(state.shortId)}` : "#tube/shorts";
-  if (state.view === "at-history") return "#tube/history";
-  if (state.view === "at-later") return "#tube/later";
-  if (state.view === "picked") return `#date/${state.picked}`;
-  if (state.view === "search") return `#search/${encodeURIComponent(searchQ())}`;
-  return state.view === "day" ? "" : `#${state.view}`;
-}
-const ARCHIVE_VIEWS = ["all", "dates", "short", "long", "undated", "playlist"];
-const address = () => tubeHash() || location.pathname + location.search;
-function parseTubeHash(h = location.hash) {
-  const home = h.match(/^#tube(?:\/y\/(\d{4})(?:\/(\d{2}))?)?$/);
-  if (home) return { view: "at", year: home[1] || "", month: home[2] || "" };
-  if (h === "#tube/you") return { view: "at-you" };
-  const cal = h.match(/^#tube\/calendar(?:\/(\d{4}-\d{2}))?$/);
-  if (cal) return { view: "at-cal", month: cal[1] || "" };
-  if (h === "#tube/history") return { view: "at-history" };
-  if (h === "#tube/later") return { view: "at-later" };
-  // Old Shorts links open as regular videos.
-  if (h === "#tube/shorts") return { view: "at" };
-  if (h.startsWith("#tube/shorts/")) return { view: "at-watch", id: decodeURIComponent(h.slice("#tube/shorts/".length)), list: "" };
-  if (h.startsWith("#tube/watch/")) {
-    const [id, list, playlist] = h.slice("#tube/watch/".length).split("/");
-    return { view: "at-watch", id: decodeURIComponent(id), list: list === "list" ? decodeURIComponent(playlist || "*") : "" };
-  }
-  return null;
-}
-// Each history entry keeps its own scroll position, so Back returns to the same place.
-history.scrollRestoration = "manual";
-const savePlace = () => history.replaceState({ ...history.state, y: scrollY, shown: atShown, chip: state.atChip, year: state.year,
-  rows: Number($(isTubeView() ? "#atBody [data-rows]:not(.queue-list)" : "#results[data-rows]")?.dataset.rows) || 0 }, "");
-// Saved while scrolling too, because a reload does not keep a change made as the page closes.
-let placeTimer;
-addEventListener("scroll", () => { clearTimeout(placeTimer); placeTimer = setTimeout(savePlace, 150); }, { passive: true });
-export function tubeRoute(view, opts = {}) {
-  clearTimeout(placeTimer);
-  savePlace();
-  state.view = view;
-  if (view === "at") { if (opts.chip) state.atChip = opts.chip; state.homeYear = opts.year || ""; state.homeMonth = opts.month || ""; atShown = AT_BATCH; }
-  if (view === "at-cal") state.calMonth = opts.month || "";
-  if (view === "at-watch") { state.list = opts.list || ""; state.atId = opts.id || state.atId; if (state.atId) addHistory(state.atId); }
-  if (view === "at-shorts") state.shortId = opts.id || null;
-  $("#search").value = "";
-  if (opts.push === false) history.replaceState(null, "", address());
-  else if (location.hash !== tubeHash()) history.pushState({ inside: true }, "", address());
-  tubeKey = ""; state.playingId = null; state.playingShort = null;
-  render();
-  if (!opts.keepScroll) scrollTo({ top: 0 });
-  ytBar();
-}
-// Opens an archive view (or search results) at its own address.
-function go(changes, replace = false) {
-  clearTimeout(placeTimer);
-  if (!replace) savePlace();
-  Object.assign(state, changes);
-  if (state.view !== "search") $("#search").value = "";
-  history[replace ? "replaceState" : "pushState"](replace ? history.state : { inside: true }, "", address());
-  tubeKey = ""; state.playingId = null; state.playingShort = null;
-  render();
-  if (!replace) scrollTo({ top: 0 });
-}
-// Sets the screen from the address: on first load, and on Back or Forward.
-function applyAddress() {
-  const h = location.hash, tube = parseTubeHash(h), place = history.state;
-  const rest = (prefix) => { try { return decodeURIComponent(h.slice(prefix.length)); } catch { return ""; } };
-  let query = "";
-  state.playingId = null; state.playingShort = null; tubeKey = "";
-  atShown = place?.shown || AT_BATCH;
-  state.year = place?.year || "";
-  if (tube) {
-    state.view = tube.view;
-    if (tube.view === "at") { state.atChip = place?.chip || "all"; state.homeYear = tube.year; state.homeMonth = tube.month; }
-    if (tube.view === "at-cal") state.calMonth = tube.month;
-    if (tube.view === "at-watch") { state.list = tube.list; state.atId = tube.id; addHistory(tube.id); }
-    if (tube.view === "at-shorts") state.shortId = tube.id || null;
-  } else if (h.startsWith("#search/")) { state.view = "search"; query = rest("#search/"); }
-  else if (h.startsWith("#date/") && formatUserDate(rest("#date/"))) { state.view = "picked"; state.picked = rest("#date/"); }
-  else if (h === "#playlist" || h.startsWith("#playlist/")) { state.view = "playlist"; state.playlistId = rest("#playlist/"); }
-  else state.view = ARCHIVE_VIEWS.includes(h.slice(1)) ? h.slice(1) : "day";
-  $("#search").value = query;
-  $("#pick").value = state.view === "picked" ? formatUserDate(state.picked) : "";
-}
-function restorePlace() { const y = history.state?.y || 0; requestAnimationFrame(() => scrollTo({ top: y, behavior: "instant" })); }
-function onBack() {
-  closePopup(false);
-  applyAddress(); render(); restorePlace();
 }
 
 function paintChannel() {
@@ -456,7 +350,7 @@ function draw() {
   renderArchive();
 }
 
-function setAccount(value) {
+export function setAccount(value) {
   if (connected !== !!value) { connected = !!value; paintChannel(); }
   $("#gSignIn").hidden = connected;
   $("#avatarWrap").classList.toggle("signed-out", !connected);
@@ -485,7 +379,7 @@ export const show = (list) => {
   $("#library").hidden = false;
   render();
 };
-function failed(e, retry = () => load()) {
+export function failed(e, retry = () => load()) {
   if (e.message === "locked") return location.reload();
   if (e.message === "setup" && !saved) return location.assign("/settings");
   if (e.message === "signin") {
@@ -502,7 +396,7 @@ function failed(e, retry = () => load()) {
 // Shows the saved copy straight away, then asks YouTube only if it is out of date (or "Sync now").
 // Unknown short candidates are checked against youtube.com/shorts/<id> and saved in the library too.
 let since = 0; // sent back with every save, so a copy from before a sign-out is refused
-const putLibrary = async (library) => {
+export const putLibrary = async (library) => {
   const reply = await api("/api/library", null, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...library, since }) });
   library.cut = reply.cut; // what the 10,000 limit left out
   notice("save", "");
@@ -571,88 +465,6 @@ async function load(force) {
     failed(e, () => load(force));
   } finally {
     loading = false;
-    render();
-  }
-}
-
-// --- Playlist sync ---
-function playlistId(input) {
-  const s = (input || "").trim();
-  if (/^[A-Za-z0-9_-]{10,}$/.test(s)) return s;
-  try {
-    const u = new URL(/^https?:\/\//i.test(s) ? s : `https://${s}`);
-    if (!/(^|\.)youtube\.com$|(^|\.)youtu\.be$/.test(u.hostname)) return "";
-    return u.searchParams.get("list") || "";
-  } catch { return ""; }
-}
-export function showPlaylistModal() {
-  $("#playlistLink").value = "";
-  $("#playlistError").textContent = "";
-  const opener = document.activeElement;
-  $("#playlistModal").hidden = false;
-  openPopup($("#playlistModal .modal-card"), opener, () => { $("#playlistModal").hidden = true; });
-  $("#playlistLink").focus();
-}
-const closePlaylistModal = () => { closePopup(true, $("#playlistModal .modal-card")); };
-
-async function fetchPlaylist(id) {
-  const byId = new Map();
-  let pageToken = "", title = "", total = 0;
-  do {
-    const params = { playlist: id };
-    if (pageToken) params.pageToken = pageToken;
-    else params.info = "1";
-    const page = await api("/api/videos", params);
-    if (!title && page.playlistTitle) title = page.playlistTitle;
-    total = page.total || total;
-    for (const v of page.videos) byId.set(v.id, v);
-    pageToken = page.next || "";
-    status = `Syncing playlist… ${byId.size} of ${total || byId.size}`;
-    render();
-  } while (pageToken);
-  const known = new Set([...(saved?.videos || []), ...playlists().flatMap((p) => p.videos)]
-    .filter((v) => v.length).map((v) => v.id));
-  const unknown = [...byId.keys()].filter((id) => !known.has(id));
-  for (let i = 0; i < unknown.length; i += 50) {
-    const { lengths } = await api("/api/lengths", { ids: unknown.slice(i, i + 50).join(",") });
-    for (const [id, iso] of Object.entries(lengths)) {
-      const v = byId.get(id);
-      if (v) v.length = seconds(iso);
-    }
-  }
-  return { id, title, syncedAt: Date.now(), videos: [...byId.values()] };
-}
-async function storePlaylists(next) {
-  const library = { playlist: saved?.playlist || "", syncedAt: saved?.syncedAt || 0,
-    fullAt: saved?.fullAt || 0, videos: saved?.videos || [], playlists: next, cut: saved?.cut };
-  await putLibrary(library);
-  saved = library;
-  setAccount(true);
-  show(saved.videos);
-}
-async function syncPlaylist(id, keepModal = false) {
-  if (playlistBusy) return;
-  playlistBusy = true;
-  $("#playlistSubmit").disabled = true;
-  try {
-    const selected = await fetchPlaylist(id);
-    const at = playlists().findIndex((p) => p.id === id);
-    await storePlaylists(at < 0 ? [...playlists(), selected] : playlists().map((p, i) => i === at ? selected : p));
-    status = "";
-    closePlaylistModal();
-    go({ view: "playlist", playlistId: id }, state.view === "playlist" && state.playlistId === id);
-  } catch (e) {
-    if (e.message === "locked") return location.reload();
-    if (e.message === "signin") {
-      try { sessionStorage.setItem("pendingPlaylist", id); } catch {}
-      closePlaylistModal();
-      failed(e);
-      $("#signin").hidden = false;
-    } else if (keepModal) $("#playlistError").textContent = `Could not sync playlist: ${e.message}`;
-    else notice("sync", `Could not sync playlist: ${e.message}`, { retry: () => syncPlaylist(id) });
-  } finally {
-    playlistBusy = false;
-    $("#playlistSubmit").disabled = false;
     render();
   }
 }
@@ -726,22 +538,6 @@ createSearch({
 });
 $("#year").onchange = (e) => { state.year = e.target.value; savePlace(); render(); };
 $("#reload").onclick = $("#reloadTop").onclick = $("#menuSync").onclick = () => { closePopup(); load(true); };
-$("#playlistPlay").onclick = () => { const first = queue(state.playlistId)[0]; if (first) tubeRoute("at-watch", { id: first.id, list: state.playlistId }); };
-$("#playlistBack").onclick = () => openPlaylist("");
-$("#playlistSync").onclick = () => syncPlaylist(state.playlistId);
-const removePlaylist = async (id = state.playlistId) => {
-  const removed = playlistOf(id), at = playlists().indexOf(removed);
-  if (!removed) return;
-  const undo = () => storePlaylists(playlists().filter((p) => p.id !== id).toSpliced(at, 0, removed)).then(render).catch(failed);
-  try {
-    await storePlaylists(playlists().filter((p) => p.id !== id));
-    go({ view: "playlist", playlistId: "" });
-    toast("Playlist removed", undo);
-  } catch (e) { failed(e, () => removePlaylist(id)); }
-};
-$("#playlistRemove").onclick = () => removePlaylist();
-$("#playlistCancel").onclick = $("#playlistDismiss").onclick = closePlaylistModal;
-$("#playlistModal").onclick = (e) => { if (e.target === $("#playlistModal")) closePlaylistModal(); };
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closePlaylistModal(); return; }
   if (state.view !== "at-shorts") return;
@@ -750,12 +546,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowUp" || e.key === "PageUp") { e.preventDefault(); shortStep(-1); }
 });
 window.addEventListener("popstate", onBack);
-$("#playlistForm").onsubmit = (e) => {
-  e.preventDefault();
-  const id = playlistId($("#playlistLink").value);
-  if (!id) return ($("#playlistError").textContent = "That doesn't look like a YouTube playlist link or ID.");
-  syncPlaylist(id, true);
-};
+wirePlaylists();
 // Phones, upright or on their side: the menu is a sheet. Keep in step with style.css.
 const narrow = () => matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches;
 const paintMenu = () => $("#menu").setAttribute("aria-expanded", String(narrow() ? document.body.classList.contains("sheet-open")

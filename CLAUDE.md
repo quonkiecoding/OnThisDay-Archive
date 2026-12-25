@@ -6,5 +6,5 @@ Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
 - Read-only: only the `youtube.readonly` scope. Never add a write call.
 - Dates come from titles only (`public/dates.js`, mirrors `extract_title_date` and `on_this_day`). Never guess.
 - Never log or commit secrets or tokens. Every route except the icon, CSS and fonts needs the password.
-- `public/app.js` holds state, routing and loading; views are in `watch.js`, `shorts.js`, `lists.js`, `archive.js`, `cards.js`, `pages.js` (You, calendar, playlists). `suggest.js` is search suggestions.
+- `public/app.js` holds state and loading; routing is in `routes.js`, added playlists in `playlists.js`; views are in `watch.js`, `shorts.js`, `lists.js`, `archive.js`, `cards.js`, `pages.js` (You, calendar, playlists). `suggest.js` is search suggestions.
 - `npm run test:browser` runs `e2e/` in Chromium with demo data (first time: `npx playwright install chromium`).

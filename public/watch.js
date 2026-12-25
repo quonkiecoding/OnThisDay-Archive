@@ -4,7 +4,9 @@ import { addHistory, disliked, laterIds, liked, toggleLater, toggleReaction, wat
 import { atAvatar, atEmpty, openWatchHandler, thumbImg, withMenu } from "./cards.js";
 import { api } from "./api.js";
 import { mount, queueCards } from "./batch.js";
-import { AUTO_KEY, channel, copyLink, details, dockList, findVideo, fmtDate, neighbour, playStep, playlistOf, queue, random, regularFeed, related, startVideo, state, thumbOf, tubeRoute, videos, youtubeHref } from "./app.js";
+import { AUTO_KEY, channel, copyLink, details, dockList, findVideo, fmtDate, neighbour, playStep, queue, random, regularFeed, related, startVideo, state, thumbOf, videos, youtubeHref } from "./app.js";
+import { playlistOf } from "./playlists.js";
+import { tubeRoute } from "./routes.js";
 export function relate(x, v) {
   if (!v.date || !x.date) return 0;
   if (x.date.slice(5) === v.date.slice(5)) return 2;
