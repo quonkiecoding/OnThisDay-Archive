@@ -21,7 +21,14 @@ if (!stored) { set(DOC, doc); set(PENDING, pending); }
 
 let listener = () => {};
 export const onMark = (run) => { listener = run; };
-const keep = () => { doc = merge(doc, get(DOC)); set(DOC, doc); set(PENDING, merge(pending, sending)); }; // another tab may have written
+// Another tab may have written: its unsent changes are merged in, never replaced.
+const keep = () => { doc = merge(doc, get(DOC)); set(DOC, doc); set(PENDING, merge(merge(pending, sending), get(PENDING))); };
+// Drops what has been sent, unless it changed again since.
+const unsent = (all, sent) => {
+  for (const [kind, list] of Object.entries(sent)) for (const [id, [at]] of Object.entries(list))
+    if (all[kind][id]?.[0] <= at) delete all[kind][id];
+  return all;
+};
 export function mark(kind, id, value) {
   const entry = [Math.max(Date.now(), (doc[kind][id]?.[0] || 0) + 1), value];
   doc[kind][id] = entry; pending[kind][id] = entry;
@@ -37,13 +44,14 @@ export const entries = (kind) => Object.entries(doc[kind]).filter(([, e]) => e[1
 let busy = null;
 export function syncActivity(api, leaving = false) {
   return busy ||= (async () => {
-    sending = pending; pending = empty();
+    sending = merge(pending, get(PENDING)); pending = empty();
     try {
       const body = JSON.stringify(sending);
       const reply = isEmpty(sending) ? await api("/api/activity") : await api("/api/activity", null,
         { method: "PUT", headers: { "Content-Type": "application/json" }, body, keepalive: leaving && body.length < 60000 });
       const before = JSON.stringify(merge(doc, empty()));
       doc = merge(doc, reply);
+      pending = unsent(pending, sending); set(PENDING, unsent(merge(get(PENDING), pending), sending));
       sending = empty(); keep();
       return JSON.stringify(doc) !== before;
     } catch (e) {
