@@ -454,3 +454,24 @@ test("10,000 videos: history, Watch later and the watch page stay quick", async 
     assert.ok(ms < 3000, `${hash} took ${ms} ms`);
   }
 });
+
+for (const [device, screen] of [["pc", { viewport: { width: 1280, height: 800 } }], ["phone", phone]])
+  test(`${device} device tests: checks run, answers survive a reload, and the report downloads`, async (t) => {
+    const page = await open(t, "testlab.html", { "/api/activity": () => ({ json: {} }) }, { ...screen, fakeYT: true });
+    assert.equal(await page.locator(`[data-device="${device}"]`).getAttribute("aria-pressed"), "true");
+    await page.click("#runAuto");
+    await page.waitForFunction(() => !document.querySelector("#runAuto").disabled);
+    assert.equal(await page.locator("#auto li").count(), 7);
+    await page.locator('[data-item="theme"] label:has-text("Fail")').click();
+    await page.fill('[data-item="theme"] .lab-note', "too dim");
+    await page.reload();
+    assert.ok(await page.locator('[data-item="theme"] input[value="fail"]').isChecked());
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
+    assert.match(download.suggestedFilename(), new RegExp(`^onthisday-test-${device}-`));
+    const text = readFileSync(await download.path(), "utf8"), report = JSON.parse(text);
+    assert.equal(report.manual.find((m) => m.id === "theme").note, "too dim");
+    assert.equal(report.sync.server.history, 0);
+    assert.doesNotMatch(text, /vid0000|clip \d/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.screenshot({ path: `/tmp/lab-${device}.png` });
+  });

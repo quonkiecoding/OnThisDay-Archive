@@ -178,3 +178,11 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 **Done:** 60, 61, 62. Checked in a local Workers run: sign-in, Lock, the redirect to Google (stubbed), sign out all devices, no CSP errors.
 **Choices:** HSTS lasts one year, without `includeSubDomains`. Visiting `/logout` now only goes home. Existing sessions stay valid until "Sign out all devices" is first used. Every signed-in request now reads the session number from the Durable Object. The existing offline and Lock test was changed to submit the new form.
 **Limits:** "Sign out all devices" keeps the Google cookie in each browser, as asked; it is unusable without a new password sign-in. It does not stop someone who knows the password: change `APP_PASSWORD` for that. Video lists already saved in another browser stay there.
+
+### Phase 6 run (25 Dec 2026)
+
+**Done:** 64, 65, 66. **63 is `[!]`:** tests added, but WebKit could not be downloaded, so run `npx playwright install webkit && npm run test:webkit`.
+**Added on request:** device tests at `/testlab.html` (Settings → Device tests) and `npm run report`.
+**Choices:** `wrangler dev` now runs `npm test` first too. The report holds no titles or video IDs (typed notes are kept as written). Watch later uses the new index, which also fixes 34.
+**Found, not changed:** an errored video is retried 4 times (about 10 s) before the panel and skip. Shorts are turned off in code, so the Shorts items under "For a human" are out of date.
+**Still missing:** 32 (ticked, but no version check in the code) and 35.

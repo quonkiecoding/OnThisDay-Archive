@@ -8,7 +8,8 @@
     "test": "node --test",
     "test:browser": "node --test e2e/app.e2e.js",
     "shots": "node scripts/shots.mjs",
-    "test:webkit": "BROWSER=webkit node --test --test-name-pattern='phone|landscape' e2e/app.e2e.js"
+    "test:webkit": "BROWSER=webkit node --test --test-name-pattern='phone|landscape' e2e/app.e2e.js",
+    "report": "node scripts/report.mjs"
   },
   "devDependencies": {
     "playwright": "^1.63.0",

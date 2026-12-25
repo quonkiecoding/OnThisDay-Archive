@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0f0f"><title>Device tests · OnThisDay</title><link rel="icon" href="/icon.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script src="/theme.js"></script>
+<script type="module" src="/testlab.js"></script></head><body class="settings testlab">
+<header><a class="brand" href="/"><b>OnThisDay</b><span class="brand-sub">DEVICE TESTS</span></a><span></span><a class="pill ghost" href="/settings.html">Settings</a></header>
+<main>
+<h1>Device tests</h1>
+<p>Run this on the real device. Then download the report and give the file to your coding agent. It holds no passwords, keys, video titles or video IDs.</p>
+<div class="lab-row" role="group" aria-label="Device type"><button type="button" class="pill" data-device="pc">PC</button><button type="button" class="pill" data-device="phone">Phone</button></div>
+<label class="lab-field">Device and browser<input id="name" placeholder="e.g. iPhone 15, Safari" autocomplete="off"></label>
+<section class="card"><h2>Automatic checks</h2><button type="button" class="pill main" id="runAuto">Run checks</button><ul id="auto" class="lab-list"></ul></section>
+<section class="card"><h2>Player</h2><p>Each button plays one video. Watch and listen for a few seconds.</p>
+<div class="lab-row"><button type="button" class="pill" data-play="public">Play a public video</button><button type="button" class="pill" data-play="private">Play a private video</button></div>
+<label class="lab-field">A deleted or embed-blocked video link (optional)<input id="link" inputmode="url" autocomplete="off"></label>
+<button type="button" class="pill" data-play="link">Play that link</button>
+<div class="lab-player" id="player"></div><ul id="played" class="lab-list"></ul></section>
+<section class="card"><h2>Checks by hand</h2><p id="count" role="status"></p><p><a href="/" target="_blank" rel="noopener">Open the app in a new tab</a></p><div id="manual"></div></section>
+<div class="lab-row"><button type="button" class="pill main" id="download">Download report</button><button type="button" class="pill" id="share" hidden>Share report</button><button type="button" class="pill" id="reset">Start over</button></div>
+<p id="said" role="status"></p>
+<div class="lab-probe" id="probe" aria-hidden="true"></div>
+</main></body></html>

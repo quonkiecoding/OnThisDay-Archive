@@ -8,3 +8,4 @@ Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
 - Never log or commit secrets or tokens. Every route except the icon, CSS and fonts needs the password.
 - `public/app.js` holds state and loading; routing is in `routes.js`, added playlists in `playlists.js`; views are in `watch.js`, `shorts.js`, `lists.js`, `archive.js`, `cards.js`, `pages.js` (You, calendar, playlists). `suggest.js` is search suggestions.
 - `npm run test:browser` runs `e2e/` in Chromium with demo data (first time: `npx playwright install chromium`).
+- Real-device results: `/testlab.html` (linked from Settings) saves a JSON report. Reports go in `reports/` (ignored); read them with `npm run report`. Add new hand checks to `public/testlab-items.js`.

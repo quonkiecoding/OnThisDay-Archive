@@ -1,0 +1,25 @@
+// What a person checks by hand. [id, devices, title, what to do and what should happen]
+export const ITEMS = [
+  ["sound", "phone pc", "Play with sound", "Open a video. It plays with sound after at most one tap."],
+  ["queue", "phone pc", "Queue passes a private video", "Play a playlist with a private video, autoplay on. It does not stop there."],
+  ["try-here", "phone pc", "Private video after Sync now", "Open a private video and press “Try playing here”. Note whether it works."],
+  ["broken", "phone pc", "Video that cannot play", "Open a deleted or blocked video. “Open in YouTube” and “Next” appear within about 15 seconds."],
+  ["mini", "phone pc", "Miniplayer", "Leave a playing video. It keeps playing in the corner and covers no button you need."],
+  ["thumbs", "phone pc", "Thumbnails", "Scroll Home and All videos. No blank thumbnails."],
+  ["shorts", "phone pc", "Short private uploads", "Private uploads under 3 minutes show up as normal videos, where you expect them."],
+  ["theme", "phone pc", "Theme", "Change the theme, reload. It stays, and all text is readable."],
+  ["sync", "phone pc", "Sync between devices", "Like a video and save one to Watch later on the other device. Both appear here, with history and position."],
+  ["signed-in", "phone pc", "Google stays connected", "More than a week after signing in, Sync now works without signing in again."],
+  ["notch", "phone", "Notch and bottom bar", "Upright and sideways, nothing hides under the notch or the home bar."],
+  ["landscape", "phone", "Sideways", "Turn the phone. Player, side rail and calendar fit the screen."],
+  ["search-menu", "phone", "Search and menu", "Search opens full width. The menu has Theme, Sync now, Settings and Lock."],
+  ["touch", "phone", "Tapping and scrolling", "The action row under a video scrolls sideways, buttons react to a press, the page never scrolls sideways."],
+  ["offline", "phone", "Offline screen", "Airplane mode, then reopen the app. “You’re offline” and Try again appear."],
+  ["home-screen", "phone", "Home screen app", "Add to the home screen and open it from there. Playing works."],
+  ["in-app", "phone", "In-app browser", "Open the address from a chat app. Playing works."],
+  ["keyboard", "pc", "Keyboard", "Press / to search, use arrows and Enter on a suggestion. Tab stays inside popups and Escape closes them."],
+  ["playlists", "pc", "Playlists", "Add a playlist by link, remove it, press Undo. It comes back."],
+  ["two-tabs", "pc", "Two tabs", "Save a different video to Watch later in each of two tabs. After a reload both are there."],
+  ["backup", "pc", "Export and import", "In Settings, export, then import the same file. Nothing is lost or doubled."],
+];
+export const itemsFor = (device) => ITEMS.filter((i) => i[1].includes(device));

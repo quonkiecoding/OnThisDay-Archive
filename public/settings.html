@@ -22,5 +22,7 @@
 <p><button type="button" class="pill main" id="export">Export</button> <label class="pill">Import<input type="file" id="import" accept=".json,application/json" hidden></label></p></details>
 <details class="card" id="sessions"><summary><b>⏻</b>Sign out all devices</summary><p>Every device, this one too, will need the password again. YouTube stays connected.</p>
 <form method="post" action="/logout-all"><button class="pill">Sign out all devices</button></form></details>
+<details class="card" id="devices"><summary><b>✓</b>Device tests</summary><p>Check this PC or phone and save a report file.</p>
+<p><a class="pill main" href="/testlab.html">Open device tests</a></p></details>
 <details class="card"><summary><b>i</b>Dates and search</summary><p>Dates are read from video titles only (<code>YYYY MM DD</code>, <code>YYYY-MM-DD</code>, compact screen-recording dates). The date picker and search box accept European <code>DD-MM-YYYY</code> or <code>MM-DD-YYYY</code>; when ambiguous, <code>DD-MM-YYYY</code> is used.</p></details>
 <div id="toast" role="status"></div></main></body></html>
