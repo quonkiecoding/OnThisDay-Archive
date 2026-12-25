@@ -303,3 +303,15 @@ test("the You page shows the last sync and an error", async (t) => {
   const bad = await open(t, "#tube/you", { "/api/activity": () => ({ status: 500, json: { error: "Storage is down" } }) });
   await bad.getByText(/Sync error: Storage is down/).waitFor();
 });
+
+test("Settings exports a file and imports it", async (t) => {
+  const puts = [];
+  const page = await open(t, "settings.html", { "/api/activity": (route) => {
+    if (route.request().method() === "PUT") puts.push(route.request().postDataJSON());
+    return { json: { w: { [videos[1].id]: [5, 1] } } }; } });
+  await page.click("#backup summary");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export")]);
+  await page.setInputFiles("#import", await download.path());
+  await page.getByText("Imported.").waitFor();
+  assert.deepEqual(puts[0].w, { [videos[1].id]: [5, 1] });
+});

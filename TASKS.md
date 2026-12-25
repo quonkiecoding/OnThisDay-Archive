@@ -92,13 +92,13 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 
 ## Phase 4: Removals, search and sync safety
 
-- [ ] **37** "Clear all watch history" and removing a playlist: offer Undo for a few seconds.
-- [ ] **38** Search suggestions show the newest and closest matches first.
-- [ ] **45** Close writes can lose activity in KV. Move activity into a SQLite-backed Durable Object, migrating existing KV data without loss. Test the migration.
-- [ ] **46** Two tabs can overwrite each other's unsent changes. Merge them, with a test.
-- [ ] **47** The You page shows the last successful sync and any error.
-- [ ] **48** Sign-out deletion records a time. The Worker refuses older changes afterwards.
-- [ ] **49** Settings can export and import playlists and activity as a file, without tokens. Validate imports.
+- [x] **37** "Clear all watch history" and removing a playlist: offer Undo for a few seconds.
+- [x] **38** Search suggestions show the newest and closest matches first.
+- [x] **45** Close writes can lose activity in KV. Move activity into a SQLite-backed Durable Object, migrating existing KV data without loss. Test the migration.
+- [x] **46** Two tabs can overwrite each other's unsent changes. Merge them, with a test.
+- [x] **47** The You page shows the last successful sync and any error.
+- [x] **48** Sign-out deletion records a time. The Worker refuses older changes afterwards.
+- [x] **49** Settings can export and import playlists and activity as a file, without tokens. Validate imports.
 
 ## Phase 5: Security
 
@@ -165,3 +165,10 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 **Limits:** D1 leaves very small and large sizes and many colors as literal values. D6 contrast was fixed by eye and known weak pairs, not measured on every element. D7 screenshots were reviewed as reduced contact sheets. Tests ran on an older Chromium build; no WebKit; YouTube is faked.
 **Still missing (not Phase 3):** 32 and 34 are ticked but their code is not here. The wording half of 33 was fixed by D5; README was not checked.
 **Check on a real phone:** the scrolling action row, pressed feedback and thumbnail fallback.
+
+### Phase 4 run (25 Dec 2026)
+
+**Done:** 37, 38, 45–49.
+**Choices:** history is hidden for 7 seconds before the clear is saved (saved at once if you leave the page). The KV activity copy is kept until sign-out. Importing adds playlists (50 at most) and merges activity; entries older than the last sign-out are restored. The You page status covers activity sync, not YouTube sync. Two tests in `test/sync.test.js` now start with a fresh store, because an earlier test signs out.
+**Before deploying:** this adds a Durable Object migration (`v1`). Export first. Going back to the old code afterwards would show the old KV activity, without newer changes.
+**Limits:** other devices keep their own local history after a sign-out; only the server refuses it. A device with a fast clock could slip a change past that check. KV can serve an old video list for about a minute. `CLAUDE.md` still says activity is in KV (task 67). Task 32 is still missing.

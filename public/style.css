@@ -737,3 +737,4 @@ a,button,summary,select{transition:background-color .15s,color .15s,filter .15s,
 #ytToast.show{pointer-events:auto}
 #ytToast button{margin-left:var(--s3);min-width:44px;min-height:44px;background:none;border:0;color:#065fd4;font-weight:700}
 [data-theme=light] #ytToast button{color:#8cc8ff}
+#backup label.pill{display:inline-flex;align-items:center;margin:0 0 0 var(--s2)}#backup .pill{min-height:44px}
