@@ -2,8 +2,15 @@
 import { el } from "./dom.js";
 import { HISTORY_PATH, PLAY_PATH, SAVE_PATH, THUMB_UP, svgIcon } from "./icons.js";
 import { historyItems, laterIds, liked } from "./activity.js";
+import { syncStatus } from "./store.js";
 import { atCard, atEmpty, shelfSection, thumbImg } from "./cards.js";
 import { MONTHS, findVideo, openDay, openPlaylist, playlists, showMonth, showPlaylistModal, state, thumbOf, tubeRoute, videos } from "./app.js";
+
+function paintSync(line) {
+  const { at, error } = syncStatus();
+  line.textContent = `${at ? `Last synced ${new Date(at).toLocaleString()}` : "Not synced yet"}${error ? `. Sync error: ${error}` : ""}`;
+}
+globalThis.addEventListener?.("activity-sync", () => { const line = document.querySelector("#syncLine"); if (line) paintSync(line); });
 
 export function playlistCards() {
   if (!playlists().length) return el("div", { className: "at-empty" }, svgIcon(PLAY_PATH, 48), el("p", { textContent: "No playlists yet. Add one below." }));
@@ -19,6 +26,8 @@ export function renderYou(body) {
     el("div", { className: "you-links" },
       el("button", { className: "pill", type: "button", textContent: "Calendar", onclick: () => tubeRoute("at-cal") }),
       el("a", { className: "pill", href: "/settings", textContent: "Settings" }))));
+  const line = el("p", { id: "syncLine", role: "status" });
+  paintSync(line); body.append(line);
   const shelf = (title, icon, list, empty, onMore) => {
     if (!list.length) return body.append(el("section", { className: "at-shelf" }, el("h2", { textContent: title }), atEmpty("Nothing here yet", empty, icon)));
     body.append(shelfSection({ title, icon, more: onMore && "View all", onMore, cards: list.slice(0, 30).map((v) => atCard(v)) }));

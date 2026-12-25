@@ -40,6 +40,14 @@ export const valueOf = (kind, id) => doc[kind][id]?.[1] || 0;
 export const entries = (kind) => Object.entries(doc[kind]).filter(([, e]) => e[1])
   .sort((a, b) => b[1][0] - a[1][0]).map(([id, [at, value]]) => ({ id, at, value }));
 
+// The last successful sync and the latest error, for the You page.
+const STATUS = "onthisday.activity.status.v1";
+export const syncStatus = () => get(STATUS) || { at: 0, error: "" };
+const report = (error) => {
+  set(STATUS, { at: error ? syncStatus().at : Date.now(), error });
+  globalThis.dispatchEvent?.(new Event("activity-sync"));
+};
+
 // Sends unsent changes (or just reads), then merges the server's copy in. Resolves true if anything here changed.
 let busy = null;
 export function syncActivity(api, leaving = false) {
@@ -52,11 +60,12 @@ export function syncActivity(api, leaving = false) {
       const before = JSON.stringify(merge(doc, empty()));
       doc = merge(doc, reply);
       pending = unsent(pending, sending); set(PENDING, unsent(merge(get(PENDING), pending), sending));
-      sending = empty(); keep();
+      sending = empty(); keep(); report("");
       return JSON.stringify(doc) !== before;
     } catch (e) {
       pending = merge(pending, sending); sending = empty(); keep();
       // Signed out of Google: changes wait, but the other devices' lists can still be read.
+      report(e.message === "signin" ? "Sign in with Google to send your changes." : e.message);
       if (e.message !== "signin") throw e;
       doc = merge(doc, await api("/api/activity")); keep();
       return true;

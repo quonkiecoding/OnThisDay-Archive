@@ -296,3 +296,10 @@ test("clearing watch history can be undone", async (t) => {
   await page.click("#ytToast button");
   await page.waitForSelector(".hist-row");
 });
+
+test("the You page shows the last sync and an error", async (t) => {
+  const page = await open(t, "#tube/you", { "/api/activity": () => ({ json: {} }) });
+  await page.getByText(/Last synced/).waitFor();
+  const bad = await open(t, "#tube/you", { "/api/activity": () => ({ status: 500, json: { error: "Storage is down" } }) });
+  await bad.getByText(/Sync error: Storage is down/).waitFor();
+});
