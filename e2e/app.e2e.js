@@ -186,3 +186,39 @@ for (const [connected, width] of [[false, 360], [true, 390]]) test(`phone ${widt
   await page.click("#menuTheme");
   assert.equal(await theme(), "light");
 });
+
+const landscape = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
+const inside = async (page, selector, height = 390, width = 844) => (await page.locator(selector).evaluateAll((all) => all.map((n) => n.getBoundingClientRect().toJSON())))
+  .every((r) => r.width > 0 && r.left >= 0 && r.right <= width && r.top >= 0 && r.bottom <= height + 0.5);
+
+test("landscape phone: side rail, and the player, Shorts controls and calendar fit the height", async (t) => {
+  const page = await open(t, `#tube/watch/${videos[1].id}`, mine, landscape);
+  await page.waitForSelector("#dock .private-panel");
+  assert.equal(await page.locator(".side").isVisible(), false);
+  const rail = await page.locator(".tabbar").boundingBox();
+  assert.ok(rail.width < 100 && rail.x === 0 && rail.height > 250);
+  assert.ok(await inside(page, "#dock"), "player fits");
+  await page.goto(`${ORIGIN}/#tube/shorts/${videos[5].id}`);
+  await page.waitForSelector(".short-slide.active .short-act");
+  assert.ok(await inside(page, ".short-slide.active :is(.short-player,.short-act,.short-step)"), "Shorts controls fit");
+  await page.goto(`${ORIGIN}/#tube/calendar/2024-12`);
+  await page.waitForSelector(".cal-grid button");
+  assert.ok(await inside(page, ".cal-grid button"), "a whole month fits");
+  await page.click("#menu");
+  assert.ok(await page.locator('.side [data-view="all"]').isVisible());
+});
+
+for (const [name, screen] of [["portrait", { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }], ["landscape", landscape]])
+  test(`phone ${name}: controls are at least 44px and nothing scrolls sideways`, async (t) => {
+    const page = await open(t, "#tube", mine, screen);
+    for (const hash of ["#tube", "#all", `#tube/watch/${videos[2].id}`, `#tube/shorts/${videos[5].id}`, "#tube/you", "#tube/calendar", "#playlist", "#tube/history", "#tube/later"]) {
+      await page.goto(`${ORIGIN}/${hash}`);
+      await page.waitForTimeout(250);
+      const bad = await page.evaluate(() => [...document.querySelectorAll("button,a[href],input:not([type=checkbox]),select")]
+        .filter((n) => { const r = n.getBoundingClientRect(); return r.width && !n.closest("p,.side-note") && getComputedStyle(n).visibility !== "hidden"
+          && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && (r.width < 43.5 || r.height < 43.5); })
+        .map((n) => `${n.tagName}.${n.className} ${n.textContent.slice(0, 20)}`));
+      assert.deepEqual(bad, [], hash);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), hash);
+    }
+  });

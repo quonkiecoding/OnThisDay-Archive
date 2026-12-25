@@ -760,7 +760,8 @@ $("#playlistForm").onsubmit = (e) => {
   if (!id) return ($("#playlistError").textContent = "That doesn't look like a YouTube playlist link or ID.");
   syncPlaylist(id, true);
 };
-const narrow = () => matchMedia("(max-width: 700px)").matches;
+// Phones, upright or on their side: the menu is a sheet. Keep in step with style.css.
+const narrow = () => matchMedia("(max-width: 700px), (max-height: 500px) and (pointer: coarse)").matches;
 const paintMenu = () => $("#menu").setAttribute("aria-expanded", String(narrow() ? document.body.classList.contains("sheet-open")
   : document.body.classList.contains("watching") ? document.body.classList.contains("guide-open") : !document.body.classList.contains("nav-collapsed")));
 function setSheet(open, opener = $("#menu")) {
