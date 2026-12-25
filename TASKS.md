@@ -177,4 +177,4 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 
 **Done:** 60, 61, 62. Checked in a local Workers run: sign-in, Lock, the redirect to Google (stubbed), sign out all devices, no CSP errors.
 **Choices:** HSTS lasts one year, without `includeSubDomains`. Visiting `/logout` now only goes home. Existing sessions stay valid until "Sign out all devices" is first used. Every signed-in request now reads the session number from the Durable Object. The existing offline and Lock test was changed to submit the new form.
-**Limits:** "Sign out all devices" does not revoke the Google cookie on a device, so unlocking there is still connected; a stolen cookie pair also needs the password changed if the password leaked. Video lists already saved in another browser stay there.
+**Limits:** "Sign out all devices" keeps the Google cookie in each browser, as asked; it is unusable without a new password sign-in. It does not stop someone who knows the password: change `APP_PASSWORD` for that. Video lists already saved in another browser stay there.
