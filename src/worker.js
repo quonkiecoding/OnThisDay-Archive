@@ -41,14 +41,14 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { "C
 function loginPage(message = "", status = 200) {
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · OnThisDay</title>
-<link rel="icon" href="/icon.png"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Roboto:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/style.css"></head><body class="login">
 <div class="login-glow" aria-hidden="true"></div>
 <div class="login-shell">
   <section class="login-hero">
     <div class="login-mark"><img src="/icon.png" alt="" width="88" height="88"></div>
-    <div class="login-wordmark"><span class="play-badge"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span><b>OnThisDay</b></div>
+    <div class="login-wordmark"><span class="play-badge"><svg viewBox="395 297 507 592" width="27" height="32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M395 297 902 595 395 889ZM501 519a20 20 0 1 0 40 0a20 20 0 1 0-40 0ZM580 520a20 20 0 1 0 40 0a20 20 0 1 0-40 0ZM492 614 659 542V573L492 644Z"/></svg></span><b>OnThisDay</b></div>
     <h2>Your YouTube archive,<br>one day at a time.</h2>
     <p>Private, password-locked and read-only. Dates come from your video titles, never from upload dates.</p>
     <ul class="login-points"><li>Sync your channel or any playlist</li><li>Read-only Google sign-in</li><li>Saved once, available on every device</li></ul>
@@ -278,7 +278,7 @@ async function session(env, exp) {
 
 async function handle(req, env) {
   const url = new URL(req.url), path = url.pathname, jar = cookies(req), now = Math.floor(Date.now() / 1000);
-  if (["/icon.png", "/icon-192.png", "/icon-maskable-512.png", "/style.css"].includes(path)) return env.ASSETS.fetch(req);
+  if (["/icon.svg", "/icon.png", "/icon-192.png", "/icon-maskable-512.png", "/style.css"].includes(path)) return env.ASSETS.fetch(req);
   if (!env.APP_PASSWORD) return loginPage("Locked. Add the APP_PASSWORD secret in Cloudflare, then reload.", 503);
 
   if (path === "/login" && req.method === "POST") {

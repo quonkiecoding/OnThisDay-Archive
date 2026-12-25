@@ -16,7 +16,9 @@ async function status() {
   $("#id").value = s.id;
   $("#progress").value = s.saved + s.connected;
   $("#state").textContent = s.connected ? "All set. Your videos are ready." : s.saved ? "Keys saved. Now connect YouTube (step 5)." : "Follow the five steps to get started.";
-  document.querySelectorAll("details").forEach((d, i) => (d.open = s.connected ? false : s.saved ? i === 4 : i === 0));
+  // Sections start open and stay as you leave them. Finished steps get a tick.
+  for (const [ids, done] of [[["project", "consent", "client", "keys"], s.saved], [["connect"], s.connected]])
+    for (const id of ids) $(`#${id}`).classList.toggle("done", !!done);
 }
 async function save(body, done) {
   const res = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

@@ -310,7 +310,6 @@ test("Settings exports a file and imports it", async (t) => {
   const page = await open(t, "settings.html", { "/api/settings": () => ({ json: { connected: true, saved: true, id: "", redirect: "" } }), "/api/activity": (route) => {
     if (route.request().method() === "PUT") puts.push(route.request().postDataJSON());
     return { json: { w: { [videos[1].id]: [5, 1] } } }; } });
-  await page.click("#backup summary");
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#export")]);
   await page.setInputFiles("#import", await download.path());
   await page.getByText("Imported.").waitFor();
@@ -652,10 +651,20 @@ test("Settings imports playlists and adds to what is already there", async (t) =
     "/api/library": server.route,
     "/api/activity": (route) => { restored = route.request().url(); return { json: {} }; } });
   await page.goto(`${ORIGIN}/settings`);
-  await page.click("#backup summary");
   await page.setInputFiles("#import", { name: "e.json", mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify({ app: "onthisday", version: 1, playlists: lists, activity: empty() })) });
   await page.locator("#toast").filter({ hasText: "Imported." }).waitFor();
   assert.deepEqual(titles(server.library), ["First list", "Second list"]);
   assert.match(restored, /\?restore$/);
+});
+
+test("Settings: every section starts open, stays closed when closed, and finished steps are ticked", async (t) => {
+  const page = await open(t, "settings.html", { "/api/settings": () => ({ json: { connected: false, saved: true, id: "x", redirect: "r" } }) }, phone);
+  await page.locator("#keys.done").waitFor();
+  assert.equal(await page.locator("details").count(), 9);
+  assert.equal(await page.locator("details:not([open])").count(), 0);
+  assert.equal(await page.locator("#connect.done").count(), 0);
+  await page.click("#project summary");
+  assert.equal(await page.locator("#project").getAttribute("open"), null);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });

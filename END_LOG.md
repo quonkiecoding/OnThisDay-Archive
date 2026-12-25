@@ -43,3 +43,11 @@ Branch `overnight`. Nothing was pushed or deployed.
 ## Also noticed
 - The README intro GIF was not redone and may show the old layout.
 - An earlier note flags that the Shorts touch layer over the YouTube player may break YouTube's embed rules. Check this before bringing Shorts back.
+
+## Later the same day: new logo and settings page
+- **Logo:** app icons (512, 192, maskable), login page, settings header and browser tab now use the new monochrome logo. Header and tab show only the triangle face, because the lettering is unreadable that small.
+- **New public file:** `/icon.svg` (the tab icon) is served without the password, like the other icons.
+- **Settings:** every section starts open and can still be closed. Two columns on wide screens, a ruler as setup progress, ticks on finished steps.
+- Tests: 50 unit, 47 browser, all passing.
+- Not changed: `docs/onthisday-intro.gif`. Its title card already shows this design, in a red frame; its app mock-ups still show the old red play badge.
+- A home screen icon that is already installed may stay old until you remove and add it again.
