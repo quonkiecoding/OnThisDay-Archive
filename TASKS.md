@@ -102,9 +102,9 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 
 ## Phase 5: Security
 
-- [ ] **60** "Sign out all devices" ends every session and keeps the Google connection.
-- [ ] **61** Add `base-uri`, `form-action` and HSTS. Sign-in must still work.
-- [ ] **62** Lock uses a same-origin POST.
+- [x] **60** "Sign out all devices" ends every session and keeps the Google connection.
+- [x] **61** Add `base-uri`, `form-action` and HSTS. Sign-in must still work.
+- [x] **62** Lock uses a same-origin POST.
 
 ## Phase 6: Upkeep
 
@@ -172,3 +172,9 @@ Keep the YouTube-like identity and red accent. Polish what is there rather than 
 **Choices:** history is hidden for 7 seconds before the clear is saved (saved at once if you leave the page). The KV activity copy is kept until sign-out. Importing adds playlists (50 at most) and merges activity; entries older than the last sign-out are restored. The You page status covers activity sync, not YouTube sync. Two tests in `test/sync.test.js` now start with a fresh store, because an earlier test signs out.
 **Before deploying:** this adds a Durable Object migration (`v1`). Export first. Going back to the old code afterwards would show the old KV activity, without newer changes.
 **Limits:** other devices keep their own local history after a sign-out; only the server refuses it. A device with a fast clock could slip a change past that check. KV can serve an old video list for about a minute. `CLAUDE.md` still says activity is in KV (task 67). Task 32 is still missing.
+
+### Phase 5 run (25 Dec 2026)
+
+**Done:** 60, 61, 62. Checked in a local Workers run: sign-in, Lock, the redirect to Google (stubbed), sign out all devices, no CSP errors.
+**Choices:** HSTS lasts one year, without `includeSubDomains`. Visiting `/logout` now only goes home. Existing sessions stay valid until "Sign out all devices" is first used. Every signed-in request now reads the session number from the Durable Object. The existing offline and Lock test was changed to submit the new form.
+**Limits:** "Sign out all devices" does not revoke the Google cookie on a device, so unlocking there is still connected; a stolen cookie pair also needs the password changed if the password leaked. Video lists already saved in another browser stay there.
