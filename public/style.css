@@ -802,3 +802,4 @@ a,button,summary,select{transition:background-color .15s,color .15s,filter .15s,
 .prefs .body form+form,.prefs .body a+form{margin-top:var(--s3)}
 @media(max-width:600px){.prefs .hero{flex-direction:column;text-align:center;padding:var(--s5) var(--s4)}.prefs .hero>div{width:100%}.prefs .hero img{width:112px;height:112px}.prefs h1{font-size:32px}.prefs .body{padding-left:var(--s4)}}
 #dates code{white-space:nowrap}
+#dates .pill{min-height:44px;margin:0 var(--s1) var(--s1) 0}

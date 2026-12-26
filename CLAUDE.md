@@ -1,4 +1,5 @@
 # onthisday-archived
+Notes last updated: 26 December 2026.
 Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
 - `src/worker.js`: password gate, OAuth, YouTube reads. `public/`: the page. `test/`: `npm test`.
 - `public/sync.js`: YouTube sync. The video list (`library`) and history, likes, Watch later and positions (`activity`, merged by `merge.js`) live in the Durable Object (`src/activity-store.js`); no tokens go in them. KV keeps the Google keys, channel details and a mirror of `library`.
@@ -11,3 +12,4 @@ Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
 - At most 50 playlists; 10,000 videos for the channel and 10,000 shared by all playlists. Shorts are turned off in `public/videos.js`.
 - `npm run test:browser` runs `e2e/` in Chromium with demo data (first time: `npx playwright install chromium`).
 - Real-device results: `/testlab.html` (linked from Settings) saves a JSON report. Reports go in `reports/` (ignored); read them with `npm run report`. Add new hand checks to `public/testlab-items.js`.
+- Typed dates follow the order in Settings (`dateOrder()` in `public/dates.js`, European by default). Never hard-code DD-MM in UI text.

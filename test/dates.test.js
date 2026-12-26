@@ -46,7 +46,7 @@ test("typed date search accepts DD-MM-YYYY and MM-DD-YYYY with European default"
   // Ambiguous day/month follows European DD-MM-YYYY.
   assert.equal(parseUserDate("04-05-2024"), "2024-05-04");
   assert.equal(parseUserDate("12-11-2024"), "2024-11-12");
-  for (const bad of ["", "not a date", "2023-02-29", "32-01-2024", "01-32-2024", "00-12-2024", "12-24-24", "24-12-20245"])
+  for (const bad of ["", "not a date", "2023-02-29", "32-01-2024", "01-32-2024", "00-12-2024", "12-24-2", "24-12-20245"])
     assert.equal(parseUserDate(bad), "", bad);
   assert.equal(formatUserDate("2024-12-24"), "24-12-2024");
 });
@@ -62,4 +62,21 @@ test("nearby days wrap around New Year and fall back to the month", async () => 
   const list = [{ date: "2024-12-31" }, { date: "2024-01-20" }];
   assert.deepEqual(nearbyDays(list, "2026-01-02").list, [list[0]]);
   assert.deepEqual(nearbyDays(list, "2026-01-10").list, [list[1]]);
+});
+
+test("American order decides ambiguous dates, and two-digit years work", async () => {
+  const { parseUserDate, formatUserDate } = await import("../public/dates.js");
+  assert.equal(parseUserDate("04-05-24", "mdy"), "2024-04-05");
+  assert.equal(parseUserDate("04-05-24", "dmy"), "2024-05-04");
+  assert.equal(parseUserDate("24-12-2024", "mdy"), "2024-12-24");
+  assert.equal(formatUserDate("2024-12-24", "mdy"), "12-24-2024");
+});
+
+test("a day and month without a year finds that day in every year", async () => {
+  const { matchVideo, parseDayMonth } = await import("../public/dates.js");
+  assert.equal(parseDayMonth("05/04", "dmy"), "04-05");
+  assert.equal(parseDayMonth("05/04", "mdy"), "05-04");
+  assert.equal(parseDayMonth("31-04", "dmy"), "");
+  for (const year of ["2019", "2023"]) assert.ok(matchVideo({ title: `${year} 12 24 clip`, date: `${year}-12-24` }, "24-12"), year);
+  assert.ok(!matchVideo({ title: "2024-05-04 clip", date: "2024-05-04" }, "05-04"));
 });

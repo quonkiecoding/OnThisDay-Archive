@@ -51,3 +51,9 @@ Branch `overnight`. Nothing was pushed or deployed.
 - Tests: 50 unit, 47 browser, all passing.
 - Not changed: `docs/onthisday-intro.gif`. Its title card already shows this design, in a red frame; its app mock-ups still show the old red play badge.
 - A home screen icon that is already installed may stay old until you remove and add it again.
+
+## 26 December 2026: date order and day-month search
+- **Settings → Dates and search:** European (default) or American order, saved per device. Two-digit years mean 20YY.
+- **Search:** a day and month without a year (`24-12`) finds that day in every year. The date box still needs a year.
+- **Notes:** `TASKS.md` now says where data is stored.
+- **Tests:** 52 unit and 48 browser (Chromium). Not committed, pushed or deployed.

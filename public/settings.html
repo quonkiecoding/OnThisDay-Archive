@@ -44,7 +44,9 @@
 <div class="body"><p>Every device, this one too, will need the password again. YouTube stays connected.</p>
 <form method="post" action="/logout-all"><button class="pill">Sign out all devices</button></form></div></details>
 <details class="card" id="dates" open><summary><b><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M5 4h2V2h2v2h6V2h2v2h2v17H3V4zm0 6v9h14v-9z"/></svg></b><span>Dates and search</span></summary>
-<div class="body"><p>Dates are read from video titles only (<code>YYYY MM DD</code>, <code>YYYY-MM-DD</code>, compact screen-recording dates). The date picker and search box accept European <code>DD-MM-YYYY</code> or <code>MM-DD-YYYY</code>; when ambiguous, <code>DD-MM-YYYY</code> is used.</p></div></details>
+<div class="body"><p>Dates are read from video titles only (<code>YYYY MM DD</code>, <code>YYYY-MM-DD</code>, compact screen-recording dates). Choose how you type and see dates in search and the date box.</p>
+<p role="group" aria-label="Date order"><button type="button" class="pill" data-order="dmy" aria-pressed="true">European (DD-MM-YY)</button> <button type="button" class="pill" data-order="mdy" aria-pressed="false">American (MM-DD-YY)</button></p>
+<p id="order-example"></p></div></details>
 </section>
 </div>
 <div id="toast" role="status"></div></main></body></html>

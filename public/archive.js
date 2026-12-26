@@ -1,4 +1,4 @@
-import { formatUserDate, nearbyDays, onThisDay, search, titleDate } from "./dates.js";
+import { datePattern, formatUserDate, nearbyDays, onThisDay, search, titleDate } from "./dates.js";
 import { durationLabel, isLong, isShort } from "./videos.js";
 import { $, el } from "./dom.js";
 import { ago, atEmpty, groups, order, tiles } from "./cards.js";
@@ -45,7 +45,7 @@ export function renderArchive() {
   hint.hidden = !(bucketed || isPicked);
   if (isShortView) hint.textContent = `Short videos: regular uploads under ${durationLabel(state.shortMax)} (not YouTube Shorts).`;
   else if (isLongView) hint.textContent = `Long format: videos ${durationLabel(state.longMin)} and over.`;
-  else if (isPicked) hint.textContent = `Specific date: ${formatUserDate(state.picked)} (DD-MM-YYYY). Type either DD-MM-YYYY or MM-DD-YYYY; European order is the default.`;
+  else if (isPicked) hint.textContent = `Specific date: ${formatUserDate(state.picked)} (${datePattern()}). Change the order in Settings.`;
 
   $("#playlistBar").hidden = !pl;
   if (pl) {
@@ -99,7 +99,7 @@ export function renderArchive() {
     out.append(el("p", { textContent: `Nothing from today's date in earlier years. Here are videos ${near.label}.` }), tiles(near.list));
   } else if (!list.length) {
     const empty = state.view === "day" ? "No videos from this day in earlier years. Try All videos or pick a date."
-      : state.view === "picked" ? `No videos dated ${formatUserDate(state.picked)}. Try another date as DD-MM-YYYY or MM-DD-YYYY.`
+      : state.view === "picked" ? `No videos dated ${formatUserDate(state.picked)}. Try another date as ${datePattern()}.`
       : state.view === "playlist" ? "This playlist has no videos."
       : isShortView ? `No short videos under ${durationLabel(state.shortMax)}${scope === "day" ? " from this day in earlier years" : " in your archive"}.`
       : isLongView ? `No long format videos (${durationLabel(state.longMin)} and over)${scope === "day" ? " from this day in earlier years" : " in your archive"}.`

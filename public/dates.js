@@ -24,8 +24,14 @@ export function onThisDay(videos, today) {
 }
 
 // Search / date-chip input: accepts European DD-MM-YYYY and US MM-DD-YYYY (and YYYY-MM-DD).
-// When both day and month are <= 12 the date is ambiguous, so European DD-MM-YYYY is the default.
+// When both day and month are <= 12, the order chosen in Settings decides (European by default).
+// A two-digit year means 20YY.
 // This never changes how dates are read from titles (titleDate above stays strict).
+export const ORDER_KEY = "onthisday.dateorder";
+export function dateOrder() {
+  try { return globalThis.localStorage?.getItem(ORDER_KEY) === "mdy" ? "mdy" : "dmy"; } catch { return "dmy"; }
+}
+export const datePattern = (order = dateOrder()) => order === "mdy" ? "MM-DD-YYYY" : "DD-MM-YYYY";
 const pad2 = (n) => String(n).padStart(2, "0");
 function realDate(y, m, d) {
   if (!(y >= 1 && m >= 1 && m <= 12 && d >= 1 && d <= 31)) return "";
@@ -33,26 +39,32 @@ function realDate(y, m, d) {
   t.setUTCFullYear(y);
   return t.getUTCMonth() === m - 1 && t.getUTCDate() === d ? `${String(y).padStart(4, "0")}-${pad2(m)}-${pad2(d)}` : "";
 }
-export function parseUserDate(text) {
+export function parseUserDate(text, order = dateOrder()) {
   const s = String(text ?? "").trim().replace(/[/.]/g, "-").replace(/\s+/g, "-");
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s);
   if (m) return realDate(+m[1], +m[2], +m[3]);
-  m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(s);
+  m = /^(\d{1,2})-(\d{1,2})-(\d{4}|\d{2})$/.exec(s);
   if (!m) return "";
-  const a = +m[1], b = +m[2], y = +m[3];
-  // Only one part can be the month when the other is > 12; otherwise DD-MM (European) wins.
-  const monthFirst = b > 12 && a <= 12;
+  const a = +m[1], b = +m[2], y = +m[3] + (m[3].length === 2 ? 2000 : 0);
+  // Only one part can be the month when the other is > 12; otherwise the chosen order wins.
+  const monthFirst = order === "mdy" ? a <= 12 : b > 12 && a <= 12;
   const day = monthFirst ? b : a, month = monthFirst ? a : b;
   return realDate(y, month, day);
 }
-export function formatUserDate(iso) {
+export function formatUserDate(iso, order = dateOrder()) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  return m ? (order === "mdy" ? `${m[2]}-${m[3]}-${m[1]}` : `${m[3]}-${m[2]}-${m[1]}`) : "";
 }
 
 export function seconds(iso) {
   const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$/.exec(iso || "");
   return m ? (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) : 0;
+}
+
+// A day and month with no year ("24-12") as "12-24", in the chosen order.
+export function parseDayMonth(text, order = dateOrder()) {
+  const m = /^(\d{1,2})[-/.](\d{1,2})$/.exec(String(text).trim());
+  return m ? parseUserDate(`${m[1]}-${m[2]}-2000`, order).slice(5) : "";
 }
 
 // Search: every word must match, in any order. A typed date must equal the video's date, and a month
@@ -64,9 +76,12 @@ export function matchVideo(v, query, typos = false) {
   if (whole) return v.date === whole;
   const text = `${v.title} ${v.date || ""}`.toLowerCase();
   const tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
-  const dates = tokens.map(parseUserDate).filter(Boolean);
+  const dates = tokens.map((t) => parseUserDate(t)).filter(Boolean);
   if (dates.length && !dates.includes(v.date)) return false;
   return tokens.filter((t) => !parseUserDate(t)).every((word) => {
+    // Day and month: that day in any year, or the same text in the title outside its date.
+    const day = parseDayMonth(word);
+    if (day) return v.date?.slice(5) === day || v.title.toLowerCase().replace(DATE_RE, " ").includes(word);
     const month = MONTH_NAMES.findIndex((m) => m === word || m.slice(0, 3) === word) + 1;
     return text.includes(word) || (typos && misspelt(word, text)) || (month > 0 && +(v.date || "").slice(5, 7) === month);
   });

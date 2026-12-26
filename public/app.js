@@ -1,6 +1,6 @@
 import { applyAddress, go, onBack, openWatch, restorePlace, tubeRoute, savePlace } from "./routes.js";
 import { closePlaylistModal, playlistOf, playlists, showPlaylistModal, syncPlaylist, wirePlaylists } from "./playlists.js";
-import { formatUserDate, parseUserDate, search, titleDate } from "./dates.js";
+import { ORDER_KEY, datePattern, formatUserDate, parseUserDate, search, titleDate } from "./dates.js";
 import { LONG_MIN, SHORT_MAX, isYouTubeShort, needsShortCheck, rankSuggestions } from "./videos.js";
 import { createDock, paintProgress, step } from "./player.js";
 import { videoIndex } from "./lookup.js";
@@ -99,7 +99,7 @@ function pickDay(raw) {
   const iso = parseUserDate(typed);
   if (!iso) {
     pick.setAttribute("aria-invalid", "true");
-    toast("Enter a date as DD-MM-YYYY or MM-DD-YYYY, for example 24-12-2024.");
+    toast(`Enter a date as ${datePattern()}, for example ${formatUserDate("2024-12-24")}.`);
     return;
   }
   pick.removeAttribute("aria-invalid");
@@ -521,6 +521,24 @@ $("#filterBtn").onclick = () => {
   panel.hidden = false; button.setAttribute("aria-expanded", "true");
   openPopup(panel, button, () => { panel.hidden = true; button.setAttribute("aria-expanded", "false"); });
 };
+// Search hints follow the date order from Settings, also after it changes in another tab or on Back.
+function paintDateOrder() {
+  const p = datePattern(), search = $("#search"), pick = $("#pick");
+  search.placeholder = `Search or date (${p})`;
+  search.setAttribute("aria-label", `Search title or date (${p})`);
+  search.title = `Search title or a date like ${formatUserDate("2024-12-24")}`;
+  pick.placeholder = p;
+  pick.setAttribute("aria-label", `Specific date (${p})`);
+  pick.closest("label").title = `Type a date as ${p}`;
+}
+function orderChanged() {
+  paintDateOrder();
+  if (state.view === "picked") $("#pick").value = formatUserDate(state.picked);
+  render();
+}
+paintDateOrder();
+addEventListener("storage", (e) => { if (e.key === ORDER_KEY) orderChanged(); });
+addEventListener("pageshow", (e) => { if (e.persisted) orderChanged(); });
 $("#pick").onchange = (e) => pickDay(e.target.value);
 $("#pick").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); pickDay(e.target.value); } };
 // The first letter adds one history entry; later letters update it, so one Back leaves the search.

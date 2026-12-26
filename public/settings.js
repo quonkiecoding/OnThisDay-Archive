@@ -1,6 +1,7 @@
 import { makeBackup, readBackup } from "./backup.js";
 import { libraryStore } from "./library.js";
 import { api } from "./api.js";
+import { ORDER_KEY, dateOrder, formatUserDate } from "./dates.js";
 const $ = (s) => document.querySelector(s);
 let toastTimer;
 function toast(text) {
@@ -82,3 +83,13 @@ $("#reveal").onclick = (e) => {
   e.target.setAttribute("aria-label", show ? "Hide secret" : "Show secret");
 };
 status();
+
+function paintOrder(order = dateOrder()) {
+  for (const b of document.querySelectorAll("[data-order]")) b.setAttribute("aria-pressed", String(b.dataset.order === order));
+  $("#order-example").textContent = `24 December 2024 is written ${formatUserDate("2024-12-24", order)}. Saved on this device.`;
+}
+for (const b of document.querySelectorAll("[data-order]")) b.onclick = () => {
+  try { localStorage.setItem(ORDER_KEY, b.dataset.order); } catch { return toast("This browser could not save the choice."); }
+  paintOrder();
+};
+paintOrder();

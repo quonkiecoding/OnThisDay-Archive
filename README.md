@@ -53,7 +53,7 @@ Dates come from **video titles only**, never from upload dates, and are never gu
 
 A video is listed under **No date** if its title has no date, an impossible date, or several different dates.
 
-In the date picker and search box you can type `DD-MM-YYYY`, `MM-DD-YYYY` or `YYYY-MM-DD`. If a date could be read both ways, `DD-MM-YYYY` is used.
+In the date picker and search box you can type `DD-MM-YYYY`, `MM-DD-YYYY` or `YYYY-MM-DD`. A day and month alone, such as `24-12`, finds that day in every year. A two-digit year means 20YY. **Settings → Dates and search** picks European (default) or American order, saved per device; it decides dates that could be read both ways.
 
 ## Setup
 

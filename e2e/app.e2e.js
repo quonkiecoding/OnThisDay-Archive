@@ -668,3 +668,13 @@ test("Settings: every section starts open, stays closed when closed, and finishe
   assert.equal(await page.locator("#project").getAttribute("open"), null);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
+
+test("the date order set in Settings changes search, and European is the default", async (t) => {
+  const page = await open(t, "", { "/api/settings": () => ({ json: { connected: true, saved: true, redirect: "", id: "" } }) });
+  await page.goto(`${ORIGIN}/settings.html`);
+  const page2 = () => page.goto(`${ORIGIN}/#all`);
+  await page.locator('#dates [data-order="dmy"][aria-pressed="true"]').waitFor();
+  await page.click('#dates [data-order="mdy"]');
+  await page2();
+  assert.equal(await page.getAttribute("#pick", "placeholder"), "MM-DD-YYYY");
+});

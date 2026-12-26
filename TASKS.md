@@ -4,7 +4,7 @@ Work from top to bottom. Nobody is awake to answer questions.
 
 ## Redo list (updated 25 Dec 2026, after the fix run)
 
-Checked with 50 unit and 46 browser tests (Chromium). Details in `END_LOG.md`.
+Last checked 26 December 2026: 52 unit and 48 browser tests (Chromium). Details in `END_LOG.md`.
 
 | Task | What is left | What to do |
 |---|---|---|
@@ -46,7 +46,7 @@ Cloudflare Worker version of yt-chrono-archive's "On This Day" page.
 | `public/style.css` | All styles |
 | `test/`, `e2e/` | `npm test`, `npm run test:browser` (Chromium, demo data) |
 
-The video list (`library`) and history, likes, Watch later and positions (`activity`) are saved in KV.
+The video list (`library`) and history, likes, Watch later and positions (`activity`) live in the Durable Object. KV keeps the Google keys, channel details and a mirror of `library`. *(Corrected 26 December 2026.)*
 
 ### Rules that must never break
 
